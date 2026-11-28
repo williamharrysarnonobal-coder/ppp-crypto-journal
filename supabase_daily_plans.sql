@@ -24,6 +24,10 @@ create table if not exists daily_plans (
 -- Safe to run again if the table already exists from an earlier version.
 alter table daily_plans add column if not exists psych jsonb not null default '{}'::jsonb;
 
+-- Photos of the day (memories, 2026-11-28): a list of Storage paths in the
+-- existing 'setup-screenshots' bucket, under {user_id}/memories/.
+alter table daily_plans add column if not exists photos jsonb not null default '[]'::jsonb;
+
 alter table daily_plans enable row level security;
 
 drop policy if exists "own daily plans select" on daily_plans;

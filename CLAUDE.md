@@ -320,6 +320,15 @@ find/replace, try the LF form, then the CRLF form.
   still list each transaction in its own currency. "— by category" shows
   "transfer" for transfer-only categories. Savings streak counts Income −
   Expense only (a Correction is neither).
+- **Daily Plan photos** (owner 2026-11-28, "for memories"): a Photos card
+  under the Diary in the day popup, OUTSIDE the evening lock (can add any
+  time). Multiple images, shrunk to max 2000px JPEG before upload. Stored in
+  `daily_plans.photos` (jsonb list of paths, supabase_daily_plans.sql) and the
+  `setup-screenshots` bucket under `{user_id}/memories/`. Picked photos stay
+  in the popup until Save (then upload); removed ones are deleted from
+  Storage after the save; closing with unsaved photos asks first. `photos` is
+  sent only when photos changed, so saves still work before the column
+  exists. Deleting the day deletes its photos. Calendar cell shows 📷N.
 - **Budget page** (sidebar › Money › Budget, view `budget`, owner 2026-11-28):
   the family's palengke tracker. Its OWN table `budget_transactions`
   (supabase_budget_transactions.sql, run by the owner; in DB_CHECKS,

@@ -9348,7 +9348,7 @@ const DB_CHECKS = [
   { file:'supabase_trading_journal_entry_area.sql', what:'Entry Area on trades', table:'trading_journal', col:'entry_area' },
   { file:'supabase_trading_journal_entry_confluence.sql', what:'Entry Confluence tags on trades', table:'trading_journal', col:'entry_confluence' },
   { file:'supabase_trading_journal_chart_shots.sql', what:'Chart screenshots (Higher / Setup / Entry TF)', table:'trading_journal', col:'chart_shots', also:{ table:'position_setups', col:'chart_shots' } },
-  { file:'supabase_daily_plans.sql', what:'Daily Plan and the psychology check-in', table:'daily_plans', col:'psych' },
+  { file:'supabase_daily_plans.sql', what:'Daily Plan, the psychology check-in and photos', table:'daily_plans', col:'psych,photos' },
   { file:'supabase_app_visits.sql', what:'Daily Check-in Streak (days you opened the app)', table:'app_visits', col:'visit_date' },
   { file:'supabase_push_subscriptions.sql', what:'Phone notifications (push)', table:'push_subscriptions', col:'endpoint,prefs' },
   { file:'supabase_playbooks.sql', what:'Playbooks (your own confluence checklists)', table:'playbooks', col:'key,items' },
@@ -33126,6 +33126,7 @@ function renderPlanCalendar(){
         onkeydown="if(event.key==='Enter') openDailyPlan('${iso}')">
       <div class="d">${d}${f ? `<b class="dp-f ${f[1]}" title="Followed the plan: ${p.followed}">${f[0]}</b>` : ''}</div>
       ${(() => { const r = p ? _psychReadiness(p.psych) : null; return r === null ? '' : `<div class="dp-rd ${_readyTone(r)}" title="Readiness ${r}/100">◉ ${r}</div>`; })()}
+      ${p && Array.isArray(p.photos) && p.photos.length ? `<div class="dp-phc" title="${p.photos.length} photo${p.photos.length === 1 ? '' : 's'}">📷${p.photos.length > 1 ? p.photos.length : ''}</div>` : ''}
       ${p && p.bias ? `<div class="dp-bias"><i class="dp-dot ${DP_BIAS_CLS[p.bias] || ''}"></i><span class="dp-bias-t">${escapeHtml(p.bias)}</span></div>` : ''}
       ${(() => { const me = _dpMoodEntry(iso); const mo = me && MOOD_OPTIONS.find(o => o.key === me.mood);
         return mo ? `<div class="dp-moodc" title="Diary: ${escapeHtml(mo.label)}">${mo.emoji}</div>` : ''; })()}
@@ -33453,6 +33454,7 @@ function openDailyPlan(iso){
   _dpPsych = { ...(p.psych || {}) };
   _renderPsychFields();
   _fillDpDiary(iso);
+  _fillDpPhotos(p);
   const oldNote = document.getElementById('dpDraftNote'); if(oldNote) oldNote.remove();
   _dpRestoreDraft(iso);
   _attachDpInfo();
@@ -33476,6 +33478,8 @@ function openDailyPlan(iso){
 function closeDailyPlan(){
   document.getElementById('dpModal').classList.remove('open');
   _dpEditing = null;
+  _dpPhotos.forEach(x => { if(x.blob) URL.revokeObjectURL(x.url); });
+  _dpPhotos = []; _dpPhotosGone = [];
 }
 
 async function saveDailyPlan(){
@@ -33493,8 +33497,9 @@ async function saveDailyPlan(){
     updated_at: new Date().toISOString()
   };
   const planHas = row.bias || row.max_trades != null || row.key_levels || row.plan_notes || row.followed
-    || row.went_well || row.improve || Object.keys(row.psych).length;
+    || row.went_well || row.improve || Object.keys(row.psych).length || _dpPhotos.length;
   const existing = DAILY_PLANS.some(p => p.plan_date === _dpEditing);
+  const photosChanged = _dpPhotosChanged();
   const diaryHas = _dpMood || ['dpMoodTrading','dpMoodWork','dpMoodLife','dpMoodNote'].some(id => document.getElementById(id).value.trim());
   if(!planHas && !existing && !diaryHas){
     err.textContent = 'Nothing to save yet. Pick a bias, a mood, or write something first.';
@@ -33503,10 +33508,19 @@ async function saveDailyPlan(){
   if(diaryHas && !_dpMood){ err.textContent = 'Pick a mood for the Diary, or clear its notes.'; return; }
   const btn = document.getElementById('dpSaveBtn');
   btn.disabled = true; btn.textContent = 'Saving…';
+  let upPhotos = null;
   try{
     // Ang plano at ang diary ay magkahiwalay na hilera; ang alinmang may laman
     // (o ang planong dati nang naroon) ang isinusulat.
     if(planHas || existing){
+      // Ang photos ay isinasama lang kapag may binago, kaya hindi pumapalya ang
+      // Save sa database na wala pang photos column.
+      if(photosChanged){
+        if(_dpPhotosNew()) btn.textContent = 'Uploading photos…';
+        upPhotos = await _dpUploadPhotos(_dpEditing);
+        row.photos = upPhotos.paths;
+        btn.textContent = 'Saving…';
+      }
       const res = await fetch(`${SUPABASE_URL}/rest/v1/daily_plans?on_conflict=user_id,plan_date`, {
         method: 'POST',
         headers: { "apikey": SUPABASE_KEY, "Authorization": `Bearer ${USER_ACCESS_TOKEN}`,
@@ -33515,7 +33529,7 @@ async function saveDailyPlan(){
       });
       if(!res.ok){
         const t = await res.text();
-        throw new Error((/daily_plans/.test(t) && /does not exist|not find/i.test(t)) || /psych/.test(t)
+        throw new Error((/daily_plans/.test(t) && /does not exist|not find/i.test(t)) || /psych|photos/.test(t)
           ? 'The Daily Plan table is not up to date in the database. Run supabase_daily_plans.sql in Supabase (safe to run again).' : t);
       }
       const rows = await res.json();
@@ -33523,6 +33537,13 @@ async function saveDailyPlan(){
       const i = DAILY_PLANS.findIndex(p => p.plan_date === saved.plan_date);
       if(i >= 0) DAILY_PLANS[i] = saved; else DAILY_PLANS.push(saved);
       _dpLoaded = true;
+      if(upPhotos){
+        upPhotos.added = [];   // nakakabit na sa araw; huwag nang burahin
+        _dpPhotos.forEach(x => { if(x.blob){ URL.revokeObjectURL(x.url); delete x.blob; delete x.url; } });
+        const gone = _dpPhotosGone.filter(g => !(saved.photos || []).includes(g));
+        if(gone.length){ try{ await sb.storage.from('setup-screenshots').remove(gone); }catch(_){} }
+        _dpPhotosGone = [];
+      }
     }
     if(diaryHas) await _saveDpDiary(_dpEditing);
     _dpClearDraft(_dpEditing);
@@ -33533,6 +33554,11 @@ async function saveDailyPlan(){
   }catch(e){
     console.error("Couldn't save daily plan:", e);
     err.textContent = "Couldn't save: " + e.message;
+    // Na-upload na pero hindi naisulat sa araw: burahin, at ibalik bilang "bago".
+    if(upPhotos && upPhotos.added.length){
+      try{ await sb.storage.from('setup-screenshots').remove(upPhotos.added); }catch(_){}
+      _dpPhotos.forEach(x => { if(x.blob) delete x.path; });
+    }
   }finally{
     btn.disabled = false; btn.textContent = 'Save';
   }
@@ -33542,7 +33568,8 @@ async function deleteDailyPlan(){
   const p = DAILY_PLANS.find(x => x.plan_date === _dpEditing);
   const m = _dpMoodEntry(_dpEditing);
   if(!(p && p.id) && !(m && m.id)) return;
-  if(!(await customConfirm('Delete this day\'s plan, review and diary?'))) return;
+  const nPh = p && Array.isArray(p.photos) ? p.photos.length : 0;
+  if(!(await customConfirm(nPh ? `Delete this day's plan, review, diary and ${nPh} photo${nPh === 1 ? '' : 's'}? The photos cannot be recovered.` : 'Delete this day\'s plan, review and diary?'))) return;
   try{
     const del = url => fetch(url, { method: 'DELETE', headers: { "apikey": SUPABASE_KEY, "Authorization": `Bearer ${USER_ACCESS_TOKEN}` } });
     if(p && p.id){
@@ -33560,9 +33587,118 @@ async function deleteDailyPlan(){
     renderPlanCalendar();
     if(typeof renderMoodRecent === 'function') renderMoodRecent();
     showToast('Day deleted');
+    if(p && Array.isArray(p.photos) && p.photos.length){ try{ await sb.storage.from('setup-screenshots').remove(p.photos); }catch(_){} }
   }catch(e){
     await customAlert("Couldn't delete: " + e.message);
   }
+}
+
+/* MGA LARAWAN NG ARAW (memories). Nasa daily_plans.photos (jsonb na listahan
+   ng path) at ang files ay sa 'setup-screenshots' bucket, sa
+   {user_id}/memories/. Pinapaliit muna (hanggang 2000px na JPEG). Ang bagong
+   pili ay nasa popup lang hanggang pindutin ang Save; doon pa lang ina-upload.
+   Ang tinanggal ay binubura sa Storage pagkatapos ma-save. */
+let _dpPhotos = [];        // [{path}] na naka-save, o [{blob, url}] na bago
+let _dpPhotosGone = [];
+const _dpPhotoUrl = {};    // path -> signed url (1 oras)
+const _DP_PHOTO_MAX = 2000;
+function _fillDpPhotos(p){
+  _dpPhotos.forEach(x => { if(x.blob) URL.revokeObjectURL(x.url); });
+  _dpPhotos = (Array.isArray(p.photos) ? p.photos : []).map(path => ({ path }));
+  _dpPhotosGone = [];
+  renderDpPhotos();
+}
+const _dpPhotosNew = () => _dpPhotos.some(x => x.blob);
+const _dpPhotosChanged = () => _dpPhotosNew() || _dpPhotosGone.length > 0;
+async function _dpPhotoSrc(path){
+  const c = _dpPhotoUrl[path];
+  if(c && c.t > Date.now() - 50 * 60000) return c.u;
+  const { data } = await sb.storage.from('setup-screenshots').createSignedUrl(path, 3600);
+  if(data && data.signedUrl){ _dpPhotoUrl[path] = { u: data.signedUrl, t: Date.now() }; return data.signedUrl; }
+  return null;
+}
+function renderDpPhotos(){
+  const el = document.getElementById('dpPhotos');
+  if(!el) return;
+  const n = _dpPhotos.length;
+  el.innerHTML = _dpPhotos.map((x, i) => `<div class="dp-ph${x.blob ? ' new' : ''}">
+      <img alt="Photo ${i + 1}" ${x.blob ? `src="${x.url}"` : `data-path="${escapeHtml(x.path)}"`} onclick="viewDpPhoto(${i})">
+      <button type="button" class="dp-ph-x" aria-label="Remove photo ${i + 1}" onclick="removeDpPhoto(${i})">✕</button>
+      ${x.blob ? '<span class="dp-ph-new">not saved</span>' : ''}</div>`).join('')
+    + `<label class="dp-ph-add"><input type="file" accept="image/*" multiple onchange="addDpPhotos(this)">
+        <span class="dp-ph-plus">+</span><span>${n ? 'Add more' : 'Add photos'}</span></label>`;
+  el.querySelectorAll('img[data-path]').forEach(img => {
+    _dpPhotoSrc(img.dataset.path).then(u => { if(u) img.src = u; else img.closest('.dp-ph').classList.add('broken'); })
+      .catch(() => img.closest('.dp-ph').classList.add('broken'));
+  });
+  const cnt = document.getElementById('dpPhotoCount');
+  if(cnt) cnt.textContent = n ? `${n} photo${n === 1 ? '' : 's'}` : 'memories of the day';
+}
+// Pinapaliit sa 2000px (mahabang gilid) na JPEG. Kapag hindi ma-decode
+// (hal. kakaibang format), ang orihinal na file ang ginagamit.
+async function _dpShrink(file){
+  try{
+    const url = URL.createObjectURL(file);
+    const img = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = url; });
+    URL.revokeObjectURL(url);
+    const w0 = img.naturalWidth, h0 = img.naturalHeight;
+    const k = Math.min(1, _DP_PHOTO_MAX / Math.max(w0, h0));
+    if(k === 1 && /jpe?g/i.test(file.type) && file.size < 1.5e6) return file;
+    const c = document.createElement('canvas');
+    c.width = Math.round(w0 * k); c.height = Math.round(h0 * k);
+    const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+    g.drawImage(img, 0, 0, c.width, c.height);
+    const b = await new Promise(ok => c.toBlob(ok, 'image/jpeg', 0.86));
+    return b && b.size < file.size ? b : file;
+  }catch(e){ return file; }
+}
+async function addDpPhotos(input){
+  const files = [...(input.files || [])].filter(f => /^image\//.test(f.type) || /\.(heic|heif|jpe?g|png|webp)$/i.test(f.name));
+  input.value = '';
+  for(const f of files){
+    const blob = await _dpShrink(f);
+    _dpPhotos.push({ blob, url: URL.createObjectURL(blob) });
+    renderDpPhotos();
+  }
+}
+function removeDpPhoto(i){
+  const x = _dpPhotos.splice(i, 1)[0];
+  if(!x) return;
+  if(x.path) _dpPhotosGone.push(x.path); else URL.revokeObjectURL(x.url);
+  renderDpPhotos();
+}
+function viewDpPhoto(i){
+  const img = document.querySelectorAll('#dpPhotos .dp-ph img')[i];
+  if(img && img.src) openLightbox(img.src);
+}
+// Ina-upload ang mga bago; ibinabalik ang buong listahan ng path (ayos ng
+// pagkakasunod sa popup) at ang mga bagong path (para mabura kapag pumalya).
+async function _dpUploadPhotos(iso){
+  const added = [];
+  const fresh = _dpPhotos.filter(x => x.blob);
+  if(!fresh.length) return { paths: _dpPhotos.map(x => x.path), added };
+  const { data: { user } } = await sb.auth.getUser();
+  try{
+    for(const x of fresh){
+      const ext = /png/.test(x.blob.type) ? 'png' : /webp/.test(x.blob.type) ? 'webp' : /hei[cf]/.test(x.blob.type) ? 'heic' : 'jpg';
+      const p = `${user.id}/memories/${iso}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}.${ext}`;
+      const { error } = await sb.storage.from('setup-screenshots').upload(p, x.blob, { contentType: x.blob.type || 'image/jpeg' });
+      if(error) throw error;
+      added.push(p);
+      x.path = p;
+    }
+  }catch(e){
+    if(added.length){ try{ await sb.storage.from('setup-screenshots').remove(added); }catch(_){} }
+    fresh.forEach(x => { delete x.path; });
+    throw new Error('Photo upload failed: ' + (e.message || e));
+  }
+  return { paths: _dpPhotos.map(x => x.path), added };
+}
+// Ang ✕ at ang pindot sa labas: nagtatanong muna kapag may larawang hindi pa na-save.
+async function closeDailyPlanAsk(){
+  if(_dpPhotosNew() && !(await customConfirm('You added photos that are not saved yet. Close and drop them?'))) return;
+  closeDailyPlan();
 }
 
 /* ---------- Reports (Trading + Finance + Mood recap, with PDF export) ---------- */

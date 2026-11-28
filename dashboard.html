@@ -16,7 +16,7 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Public+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
-<link rel="stylesheet" href="css/style.css?v=451">
+<link rel="stylesheet" href="css/style.css?v=452">
 </head>
 <body>
 
@@ -3019,9 +3019,9 @@
   </div>
 </div>
 
-<div class="modal-overlay" id="dpModal" onclick="if(event.target===this) closeDailyPlan()">
+<div class="modal-overlay" id="dpModal" onclick="if(event.target===this) closeDailyPlanAsk()">
   <div class="modal-box dp-modal" style="position:relative;">
-    <button class="modal-close" onclick="closeDailyPlan()">✕</button>
+    <button class="modal-close" onclick="closeDailyPlanAsk()">✕</button>
     <div class="dp-head">
       <h3 id="dpTitle">—</h3>
       <b id="dpReady" class="dp-ready"></b>
@@ -3121,6 +3121,13 @@
         <button type="button" class="ai-btn" onclick="unlockDpAfter()">I'm done trading, unlock now</button></div>
     </div>
     </div>
+
+    <!-- Mga larawan ng araw: sa ilalim ng Diary pero labas sa lock, kaya
+         puwedeng magdagdag kahit umaga pa. -->
+    <section class="dp-card">
+      <div class="dp-card-h"><span class="dp-ico">▣</span>Photos <span class="dp-card-sub" id="dpPhotoCount">memories of the day</span></div>
+      <div id="dpPhotos" class="dp-photos"></div>
+    </section>
 
     <div class="sub" id="dpError" style="color:var(--loss);margin-top:6px;"></div>
     <div style="display:flex;justify-content:space-between;align-items:center;margin-top:14px;gap:8px;">
@@ -3250,7 +3257,7 @@
 
 <script src="js/supabase.js"></script>
 <script src="js/auth.js?v=2"></script>
-<script src="js/dashboard.js?v=778"></script>
+<script src="js/dashboard.js?v=779"></script>
 <script src="js/pinlock.js?v=3"></script>
 <script src="js/arbab.js?v=4"></script>
 <script src="js/cmdcenter.js?v=3"></script>

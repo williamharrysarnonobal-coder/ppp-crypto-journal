@@ -5247,6 +5247,23 @@ body.mobile-mode #view-trade select.tp-inl,body.mobile-mode #view-trade input.tp
 .dp-moodc{position:absolute;bottom:6px;right:8px;font-size:15px;line-height:1;}
 .dp-cell{position:relative;}
 .dp-card-sub{font-size:11.5px;font-weight:400;color:var(--muted);margin-left:4px;}
+/* Daily Plan: mga larawan ng araw */
+.dp-photos{display:grid;grid-template-columns:repeat(auto-fill,minmax(96px,1fr));gap:8px;}
+.dp-ph,.dp-ph-add{position:relative;aspect-ratio:1/1;border-radius:10px;overflow:hidden;}
+.dp-ph{background:var(--rule);}
+.dp-ph img{width:100%;height:100%;object-fit:cover;display:block;cursor:zoom-in;}
+.dp-ph.broken img{visibility:hidden;}
+.dp-ph.broken::after{content:'Could not load';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--muted);}
+.dp-ph-x{position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;
+  font-size:12px;line-height:24px;text-align:center;padding:0;cursor:pointer;}
+.dp-ph-x:hover,.dp-ph-x:focus-visible{background:var(--loss);outline:none;}
+.dp-ph-new{position:absolute;left:4px;bottom:4px;padding:2px 6px;border-radius:6px;background:rgba(0,0,0,.6);color:#fff;font-size:10px;}
+.dp-ph-add{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:1.5px dashed var(--rule);
+  color:var(--muted);font-size:12px;cursor:pointer;}
+.dp-ph-add:hover,.dp-ph-add:focus-within{border-color:var(--accent);color:var(--accent);}
+.dp-ph-add input{position:absolute;width:1px;height:1px;opacity:0;}
+.dp-ph-plus{font-size:24px;line-height:1;}
+.dp-phc{position:absolute;bottom:6px;left:8px;font-size:11px;line-height:1;color:var(--muted);}
 #dpMood{display:flex;align-items:center;flex-wrap:wrap;gap:6px;}
 /* Daily Plan: naka-lock ang After the session hanggang gabi */
 .dp-after{position:relative;}
