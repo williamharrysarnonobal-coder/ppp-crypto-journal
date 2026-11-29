@@ -613,6 +613,14 @@ find/replace, try the LF form, then the CRLF form.
   the Finance view (switchView), and when the tab/app goes to the background.
   WebAuthn needs a real host name: the probe
   server's 127.0.0.1 fails with "invalid domain", use `localhost`.
+- **Face ID unlock** (owner 2026-11-29, **phone only**, pinlock.js): lock
+  screen shows "Unlock with Face ID" above the keypad when this phone has the
+  passkey (`tanaydana-faceid`, same one as Show Balances); PIN is the backup
+  (cancel/fail → PIN hint). Must be a tap (iPhone). The lock screen NEVER
+  creates a passkey (else the phone passcode would bypass the PIN): it is made
+  only while unlocked — Settings → PIN lock "Set up Face ID" (PIN first), a
+  one-time offer after a PIN unlock (`tanaydana-faceid-offered`), or Show
+  Balances. "Turn off Face ID" removes the key for this phone.
 - **Page speed** (2026-11-26): jsPDF is no longer a blocking `<script>` in
   `<head>`; `_loadJsPdf()` / `_withJsPdf()` fetch it when a PDF is made
   (`downloadSalaryPDF`, `downloadReportPDF`). Measured domInteractive at 4×

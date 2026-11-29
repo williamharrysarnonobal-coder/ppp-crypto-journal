@@ -90,6 +90,9 @@ function _pinEnsureOverlay(){
       <div class="pinlock-title" id="pinLockTitle">Tanaydana locked</div>
       <div class="pinlock-hint" id="pinLockHint">Enter your PIN</div>
       <div class="pinlock-dots" id="pinLockDots" aria-live="polite"></div>
+      <button type="button" class="pinlock-bio" id="pinLockBio" hidden onclick="pinUnlockFaceId()">
+        <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8V6a2 2 0 0 1 2-2h2M16 4h2a2 2 0 0 1 2 2v2M20 16v2a2 2 0 0 1-2 2h-2M8 20H6a2 2 0 0 1-2-2v-2"/><path d="M9 9.5v1M15 9.5v1M12 9.5v3.5h-1M9.5 16a3.5 3.5 0 0 0 5 0"/></svg>
+        Unlock with Face ID</button>
       <div class="pinlock-pad">
         ${[1,2,3,4,5,6,7,8,9].map(n => `<button type="button" class="pinlock-key" data-k="${n}">${n}</button>`).join('')}
         <button type="button" class="pinlock-key pinlock-key-sm" data-k="back" aria-label="Delete">⌫</button>
@@ -136,6 +139,7 @@ function _pinOpen(mode, done){
   el.classList.add('open');
   document.body.classList.add('pinlock-active');
   _pinRenderDots();
+  if(typeof _pinRenderBio === 'function') _pinRenderBio();
   // Focus the screen itself (typing digits works), not the "1" key — a
   // focused key looked as if it had been pressed.
   setTimeout(() => el.focus({ preventScroll: true }), 30);
@@ -173,8 +177,10 @@ async function _pinSubmit(){
     if(_pinMode === 'unlock' || _pinMode === 'verify'){
       if(_pinEntry.length < 4) return;
       if(await _pinCheck(_pinEntry)){
-        if(_pinMode === 'unlock'){ _pinLocked = false; _pinLastWrite = 0; _pinTouch(); }
+        const wasUnlock = _pinMode === 'unlock';
+        if(wasUnlock){ _pinLocked = false; _pinLastWrite = 0; _pinTouch(); }
         _pinClose(true);
+        if(wasUnlock) _bioOfferAfterPin();
         return;
       }
       _pinTries++;
@@ -223,7 +229,13 @@ function renderPinLockSettings(){
          <button type="button" class="poscalc-accent-btn" onclick="pinChange()">Change PIN</button>
          <button type="button" class="drawer-secondary-btn" onclick="pinDisable()">Turn off</button>
          <button type="button" class="drawer-secondary-btn" onclick="pinLockNow()">Lock now</button>
-       </div>`
+       </div>
+       ${_bioUsable() ? `<div class="pinlock-status" style="margin-top:14px;">${_bioHas()
+          ? `<span class="pill pill-green">Face ID</span><span>Unlocks with Face ID on this phone; the PIN is the backup.</span>`
+          : `<span class="pill pill-muted">Face ID</span><span>Unlock with Face ID on this phone instead of typing the PIN.</span>`}</div>
+       <div style="margin-top:10px;">${_bioHas()
+          ? `<button type="button" class="drawer-secondary-btn" onclick="pinFaceIdRemove()">Turn off Face ID</button>`
+          : `<button type="button" class="poscalc-accent-btn" onclick="pinFaceIdSetup()">Set up Face ID</button>`}</div>` : ''}`
     : `<div class="pinlock-status"><span class="pill pill-muted">Off</span><span>No PIN set yet.</span></div>
        <div style="margin-top:12px;"><button type="button" class="poscalc-accent-btn btn-primary" onclick="pinSetup()">Set PIN</button></div>`;
 }
@@ -248,15 +260,18 @@ const BIO_LS = 'tanaydana-faceid';
 let _bioAvail = false;
 try{
   if(window.PublicKeyCredential && PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable)
-    PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().then(v => { _bioAvail = !!v; }).catch(() => {});
+    PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable().then(v => { _bioAvail = !!v;
+      // The lock can open before this answer arrives (on app open): show the button now.
+      try{ _pinRenderBio(); renderPinLockSettings(); }catch(e){} }).catch(() => {});
 }catch(e){}
 function _isPhoneDevice(){
   return document.body.classList.contains('mobile-mode') || (window.matchMedia && matchMedia('(pointer:coarse)').matches);
 }
-async function _bioVerify(){
+async function _bioVerify(noCreate){
   const challenge = crypto.getRandomValues(new Uint8Array(32));
   let id = null;
   try{ id = localStorage.getItem(BIO_LS); }catch(e){}
+  if(!id && noCreate) return false;
   if(id){
     const c = await navigator.credentials.get({ publicKey: { challenge, rpId: location.hostname,
       allowCredentials: [{ type: 'public-key', id: _unb64(id) }], userVerification: 'required', timeout: 60000 } });
@@ -289,6 +304,61 @@ function finRevealVerify(done){
     return;
   }
   withPin();
+}
+
+/* ---------- Face ID unlock (owner, 2026-11-29) ----------
+   Phone only. The lock screen shows "Unlock with Face ID" first; the PIN pad
+   stays underneath as the backup (cancelled or failed Face ID → PIN). It uses
+   the same per-device passkey as Show Balances (BIO_LS). The lock screen
+   itself never CREATES a passkey — otherwise anyone who knows the phone's own
+   passcode could skip the PIN. A passkey is made only while unlocked: Settings
+   → PIN lock (after the PIN), the one-time offer after a PIN unlock, or Show
+   Balances. Tapping is required: iPhone only allows Face ID from a tap. */
+const BIO_OFFER_LS = 'tanaydana-faceid-offered';
+const _bioHas = () => { try{ return !!localStorage.getItem(BIO_LS); }catch(e){ return false; } };
+const _bioUsable = () => _isPhoneDevice() && _bioAvail && !!navigator.credentials;
+function _pinRenderBio(){
+  const b = document.getElementById('pinLockBio');
+  if(!b) return;
+  b.hidden = !(_pinMode === 'unlock' && _bioUsable() && _bioHas());
+  const h = document.getElementById('pinLockHint');
+  if(h && _pinMode === 'unlock' && /^(Enter your PIN|Use Face ID or enter your PIN)$/.test(h.textContent))
+    h.textContent = b.hidden ? 'Enter your PIN' : 'Use Face ID or enter your PIN';
+}
+function pinUnlockFaceId(){
+  if(_pinBusy || _pinMode !== 'unlock') return;
+  // Straight from the tap, no await before it.
+  _bioVerify(true).then(ok => {
+    if(ok && _pinMode === 'unlock' && _pinLocked){ _pinLocked = false; _pinLastWrite = 0; _pinTouch(); _pinClose(true); }
+    else document.getElementById('pinLockHint').textContent = 'Face ID didn’t work. Enter your PIN.';
+  }).catch(() => { document.getElementById('pinLockHint').textContent = 'Face ID cancelled. Enter your PIN.'; });
+}
+function _bioOfferAfterPin(){
+  if(!_bioUsable() || _bioHas()) return;
+  try{ if(localStorage.getItem(BIO_OFFER_LS)) return; localStorage.setItem(BIO_OFFER_LS, '1'); }catch(e){ return; }
+  if(typeof customConfirm !== 'function') return;
+  setTimeout(async () => {
+    if(await customConfirm('Unlock with Face ID next time? The PIN stays as the backup.')) pinFaceIdSetup(true);
+  }, 400);
+}
+// skipPin: true right after a PIN unlock (the PIN was just entered).
+function pinFaceIdSetup(skipPin){
+  const make = () => _bioVerify().then(ok => {
+    renderPinLockSettings();
+    if(typeof showToast === 'function') showToast(ok ? 'Face ID unlock is on for this phone' : 'Face ID was not set up');
+  }).catch(() => { if(typeof showToast === 'function') showToast('Face ID was not set up'); });
+  if(skipPin){ make(); return; }
+  _pinOpen('verify', ok => { if(!ok) return;
+    // iPhone needs a tap for Face ID; the PIN pad's last key press counts only
+    // if nothing waits in between, so ask with one more tap.
+    if(typeof customConfirm === 'function') customConfirm('PIN OK. Set up Face ID for this phone now?').then(y => { if(y) make(); });
+    else make();
+  });
+}
+function pinFaceIdRemove(){
+  try{ localStorage.removeItem(BIO_LS); }catch(e){}
+  renderPinLockSettings();
+  if(typeof showToast === 'function') showToast('Face ID unlock is off for this phone');
 }
 
 /* ---------- wiring ---------- */
