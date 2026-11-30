@@ -352,7 +352,11 @@ find/replace, try the LF form, then the CRLF form.
   post has a share button (`shareFeedPost` → `sharePanel`, "Open day" left
   out of the image). `openFeed` shows memory first then reloads the data.
   A day with only the morning plan is NOT a post: it appears once the Diary
-  (After, unlocks 9 PM or "I'm done trading") or a photo is saved. "Open day" opens the Daily Plan popup; saving/deleting there
+  (After, unlocks 9 PM or "I'm done trading") or a photo is saved.
+  Feed "Write today" = `openDailyPlan(iso, 'diary')`: scrolls to the lock box
+  if After is locked, else to the Diary card; after "I'm done trading" it
+  scrolls to the Diary. Every open resets the popup scroll to the top (must
+  be done after adding `.open`; scrollTop can't change while hidden). "Open day" opens the Daily Plan popup; saving/deleting there
   re-renders the feed. Top "Today" card nudges writing (days since the last
   diary, Write today button) — owner wants motivation to journal again.
   10 posts per batch ("Show older days"). Drive photos without a token show

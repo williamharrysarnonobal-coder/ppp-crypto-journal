@@ -33043,10 +33043,13 @@ document.addEventListener('click', e => {
    hanggang pindutin mo ang "I'm done trading". Ang mga nakaraang araw ay bukas;
    ang mga darating ay Plan lang. Bukas din kapag may naisulat na sa After. */
 const _DP_UNLOCK = 'tanaydana-dp-unlocked';
+let _dpFocusDiary = false;
 function unlockDpAfter(){
   if(!_dpEditing) return;
   try{ const u = JSON.parse(localStorage.getItem(_DP_UNLOCK) || '{}'); u[_dpEditing] = true; localStorage.setItem(_DP_UNLOCK, JSON.stringify(u)); }catch(e){}
   _applyDpLock(_dpEditing);
+  // Galing sa "Write today": ang Diary na ang ipakita pagka-unlock.
+  if(_dpFocusDiary){ const m = document.getElementById('dpMood'); if(m) setTimeout(() => m.closest('.dp-card').scrollIntoView({ block: 'start', behavior: 'smooth' }), 30); }
 }
 function _applyDpLock(iso){
   const wrap = document.getElementById('dpAfter'), lock = document.getElementById('dpLock');
@@ -33441,7 +33444,16 @@ document.addEventListener('click', e => {
   _dpSeg(seg.id, b.classList.contains('on') ? null : b.dataset.v);
 });
 
-function openDailyPlan(iso){
+// focus 'diary' (mula sa Feed "Write today"): dumiretso sa Diary. Kapag naka-lock
+// pa ang After, ang lock box (may "I'm done trading, unlock now") ang nasa gitna.
+function openDailyPlan(iso, focus){
+  _dpFocusDiary = focus === 'diary';
+  if(focus === 'diary') setTimeout(() => {
+    const lock = document.getElementById('dpLock');
+    const mood = document.getElementById('dpMood');
+    const tgt = lock && !lock.hidden ? lock.querySelector('.dp-lock-box') || lock : mood && mood.closest('.dp-card');
+    if(tgt) tgt.scrollIntoView({ block: lock && !lock.hidden ? 'center' : 'start', behavior: 'smooth' });
+  }, 80);
   _dpEditing = iso;
   const p = DAILY_PLANS.find(x => x.plan_date === iso) || {};
   const d = new Date(iso + 'T00:00:00');
@@ -33475,7 +33487,11 @@ function openDailyPlan(iso){
         · <b class="${net >= 0 ? 'pos' : 'neg'}">${net >= 0 ? '+' : '−'}$${Math.abs(net).toFixed(2)}</b>
         · ${broke ? `<span class="neg">${broke} broke a rule</span>` : '<span class="pos">no rules broken</span>'}</div>
        <div class="dp-tr-list">${tr.map(t => `<button type="button" class="tp-tag" onclick="closeDailyPlan(); openTradeViewModal(${escapeHtml(JSON.stringify(t.position_id))})">${escapeHtml(t.symbol || '')} ${escapeHtml(t.trade_type || '')} <span class="${netPnl(t) >= 0 ? 'pos' : 'neg'}">${netPnl(t) >= 0 ? '+' : '−'}$${Math.abs(netPnl(t)).toFixed(0)}</span></button>`).join('')}</div>`;
-  document.getElementById('dpModal').classList.add('open');
+  const _ov = document.getElementById('dpModal');
+  _ov.classList.add('open');
+  // Laging magsimula sa itaas (naiiwan ang scroll mula sa huling bukas). Pagkabukas
+  // lang ito gumagana — habang nakatago, hindi nababago ang scrollTop.
+  _ov.scrollTop = 0; const _bx = _ov.querySelector('.modal-box'); if(_bx) _bx.scrollTop = 0;
 }
 
 function closeDailyPlan(){
@@ -33857,7 +33873,7 @@ function _feedTodayCard(days){
   return `<div class="feed-today">
     <div><b>${wroteToday ? 'Today is written ✓' : 'How was today?'}</b><span>${escapeHtml(msg)}</span>
       <em>${days.length} day${days.length === 1 ? '' : 's'} saved so far</em></div>
-    <button type="button" class="ai-btn" onclick="openDailyPlan('${today}')">${wroteToday ? 'Open today' : 'Write today'}</button></div>`;
+    <button type="button" class="ai-btn" onclick="openDailyPlan('${today}', 'diary')">${wroteToday ? 'Open today' : 'Write today'}</button></div>`;
 }
 function _feedPost(iso){
   const p = DAILY_PLANS.find(x => x.plan_date === iso) || {};
