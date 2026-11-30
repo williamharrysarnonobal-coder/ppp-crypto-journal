@@ -33851,7 +33851,12 @@ async function openFeed(){
 const _feedHasDiary = e => !!(e && (e.mood || e.note_trading || e.note_work || e.note_life || e.note));
 function _feedDays(){
   const days = {};
-  (DAILY_PLANS || []).forEach(p => { if(Array.isArray(p.photos) && p.photos.length) days[p.plan_date] = true; });
+  // Owner 2026-11-30: kahit morning plan pa lang ang napuno, post na ang araw.
+  (DAILY_PLANS || []).forEach(p => {
+    const has = (Array.isArray(p.photos) && p.photos.length) || p.bias || p.plan_notes || p.key_levels || p.max_trades != null
+      || p.followed || p.went_well || p.improve || (p.psych && Object.keys(p.psych).length);
+    if(has) days[p.plan_date] = true;
+  });
   (typeof MOOD_ENTRIES !== 'undefined' ? MOOD_ENTRIES : []).forEach(e => { if(_feedHasDiary(e)) days[e.entry_date] = true; });
   return Object.keys(days).sort().reverse();
 }
@@ -33866,14 +33871,16 @@ function _feedTodayCard(days){
   const lastDiary = (typeof MOOD_ENTRIES !== 'undefined' ? MOOD_ENTRIES : []).filter(_feedHasDiary).map(e => e.entry_date).sort().pop();
   const wroteToday = lastDiary === today;
   const gap = lastDiary ? Math.round((new Date(today + 'T00:00:00') - new Date(lastDiary + 'T00:00:00')) / 86400000) : null;
+  const plannedToday = _feedDays().includes(today);
   const msg = wroteToday ? 'You wrote today. Add a photo or a few more lines anytime.'
+    : plannedToday ? 'Morning plan is in. Finish the day with a few lines in the Diary and a photo.'
     : gap === null ? 'Your first entry starts the story. One line and a photo is enough.'
     : gap === 1 ? 'Last entry was yesterday. Keep it going with one line for today.'
     : `It’s been ${gap} days since your last entry. One line and a photo is enough to pick it back up.`;
   return `<div class="feed-today">
-    <div><b>${wroteToday ? 'Today is written ✓' : 'How was today?'}</b><span>${escapeHtml(msg)}</span>
+    <div><b>${wroteToday ? 'Today is written ✓' : plannedToday ? 'Today is started' : 'How was today?'}</b><span>${escapeHtml(msg)}</span>
       <em>${days.length} day${days.length === 1 ? '' : 's'} saved so far</em></div>
-    <button type="button" class="ai-btn" onclick="openDailyPlan('${today}', 'diary')">${wroteToday ? 'Open today' : 'Write today'}</button></div>`;
+    <button type="button" class="ai-btn" onclick="openDailyPlan('${today}', 'diary')">${wroteToday ? 'Open today' : plannedToday ? 'Write the diary' : 'Write today'}</button></div>`;
 }
 function _feedPost(iso){
   const p = DAILY_PLANS.find(x => x.plan_date === iso) || {};
@@ -33888,10 +33895,15 @@ function _feedPost(iso){
   if(tr.length){
     const net = tr.reduce((a, t) => a + netPnl(t), 0);
     chips.push(`<span class="feed-chip">${tr.length} trade${tr.length === 1 ? '' : 's'} · ${tr.filter(_isWin).length}W ${tr.filter(_isLoss).length}L · <b class="${net >= 0 ? 'pos' : 'neg'}">${net >= 0 ? '+' : '−'}$${Math.abs(net).toFixed(0)}</b></span>`);
-  }else if(p.bias === 'No trade' || p.bias) chips.push('<span class="feed-chip muted">No trades</span>');
+  }else if(p.bias && iso !== _dpIso(new Date())) chips.push('<span class="feed-chip muted">No trades</span>');   // ngayon: hindi pa tapos ang araw
   if(p.followed) chips.push(`<span class="feed-chip ${p.followed === 'Yes' ? 'good' : p.followed === 'No' ? 'bad' : ''}">${p.followed === 'Yes' ? '✓ Followed the plan' : p.followed === 'No' ? '✗ Off the plan' : '~ Partly followed'}</span>`);
   const notes = e ? [['📈', 'Trading', e.note_trading], ['💼', 'Work', e.note_work], ['🌱', 'Life', e.note_life], ['✎', '', e.note]].filter(x => x[2]) : [];
   const extra = [p.went_well && ['✓', 'Went well', p.went_well], p.improve && ['↗', 'Do better', p.improve]].filter(Boolean);
+  // Ang morning plan: nasa itaas ng mga sinulat sa gabi.
+  const plan = [p.plan_notes && ['◇', 'The plan', p.plan_notes], p.key_levels && ['⌖', 'Key levels', p.key_levels]].filter(Boolean);
+  const feel = p.psych && p.psych.emotion ? p.psych.emotion : null;
+  if(feel) chips.push(`<span class="feed-chip muted">Felt ${escapeHtml(String(feel).toLowerCase())} before trading</span>`);
+  if(p.max_trades != null) chips.push(`<span class="feed-chip muted">Max ${p.max_trades} trade${p.max_trades === 1 ? '' : 's'}</span>`);
   const photos = Array.isArray(p.photos) ? p.photos : [];
   return `<article class="feed-post" data-iso="${iso}">
     <header class="feed-head">
@@ -33902,7 +33914,7 @@ function _feedPost(iso){
       <button type="button" class="feed-open" onclick="openDailyPlan('${iso}')">Open day</button>
     </header>
     ${chips.length ? `<div class="feed-chips">${chips.join('')}</div>` : ''}
-    ${notes.concat(extra).map(([ic, lab, txt]) => `<p class="feed-note">${lab ? `<span class="feed-note-k">${ic} ${lab}</span>` : ''}${escapeHtml(txt)}</p>`).join('')}
+    ${plan.concat(notes, extra).map(([ic, lab, txt]) => `<p class="feed-note">${lab ? `<span class="feed-note-k">${ic} ${lab}</span>` : ''}${escapeHtml(txt)}</p>`).join('')}
     ${photos.length ? `<div class="feed-photos n${Math.min(photos.length, 5)}">${photos.slice(0, 5).map((ph, i) =>
         `<button type="button" class="feed-ph" onclick="openFeedPhoto(this, ${i})" aria-label="Photo ${i + 1} of ${photos.length}"><img alt="" data-path="${escapeHtml(ph)}">${i === 4 && photos.length > 5 ? `<span class="feed-more">+${photos.length - 5}</span>` : ''}</button>`).join('')}</div>` : ''}
   </article>`;

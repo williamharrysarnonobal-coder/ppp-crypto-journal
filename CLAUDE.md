@@ -351,8 +351,11 @@ find/replace, try the LF form, then the CRLF form.
   per-day gallery (`openFeedPhoto`, all photos, ‹ ›, swipe, ←/→/Esc). Each
   post has a share button (`shareFeedPost` → `sharePanel`, "Open day" left
   out of the image). `openFeed` shows memory first then reloads the data.
-  A day with only the morning plan is NOT a post: it appears once the Diary
-  (After, unlocks 9 PM or "I'm done trading") or a photo is saved.
+  A post = any day with plan content (bias/plan/levels/max/psych/review),
+  a Diary entry or photos (owner 2026-11-30: the morning plan alone must
+  show). The post shows "The plan" + "Key levels" text, "Felt X before
+  trading", "Max N trades"; "No trades" is not shown for today. Today card:
+  "Today is started" + "Write the diary" once a plan exists.
   Feed "Write today" = `openDailyPlan(iso, 'diary')`: scrolls to the lock box
   if After is locked, else to the Diary card; after "I'm done trading" it
   scrolls to the Diary. Every open resets the popup scroll to the top (must
