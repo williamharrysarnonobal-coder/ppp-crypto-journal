@@ -341,6 +341,16 @@ find/replace, try the LF form, then the CRLF form.
   Drive photos go to Drive Trash (`_dpDeletePaths`); old Supabase paths still
   load and delete as before. Google closed/failed → nothing saved, photos stay
   "not saved".
+- **Feed** (owner 2026-11-30, view `feed`, sidebar right under ARBAB,
+  gateable key `feed`): Facebook-like timeline, newest first. A post = a day
+  with photos (`daily_plans.photos`) OR a Diary entry (`mood_entries`). Shows
+  mood + "N days ago", chips (Readiness, bias, that day's trades W/L/P&L,
+  followed the plan), Diary notes + went well / do better, photo grid (max 4,
+  "+N"). "Open day" opens the Daily Plan popup; saving/deleting there
+  re-renders the feed. Top "Today" card nudges writing (days since the last
+  diary, Write today button) — owner wants motivation to journal again.
+  10 posts per batch ("Show older days"). Drive photos without a token show
+  one "Show photos (Google Drive)" button (GIS preloads on openFeed).
 - **Budget page** (sidebar › Money › Budget, view `budget`, owner 2026-11-28):
   the family's palengke tracker. Its OWN table `budget_transactions`
   (supabase_budget_transactions.sql, run by the owner; in DB_CHECKS,

@@ -21,7 +21,8 @@ const GATEABLE_FEATURES = [
   { key: 'news', label: 'Calendar' },
   { key: 'finance', label: 'Finance' },
   { key: 'budget', label: 'Budget' },
-  { key: 'salary', label: 'Payslip vs P&L' }
+  { key: 'salary', label: 'Payslip vs P&L' },
+  { key: 'feed', label: 'Feed' }
 ];
 let DISABLED_FEATURES = new Set();
 
@@ -870,6 +871,7 @@ function switchView(view){
   if(view === 'hours') openMarketHours();
   if(view === 'dashboard' && typeof addPanelShareButtons === 'function') setTimeout(() => addPanelShareButtons(document.getElementById('view-dashboard')), 300);
   if(view === 'finance') renderFinance();
+  if(view === 'feed') openFeed();
   if(view === 'budget'){ loadBudget(); if(typeof addPanelShareButtons === 'function') addPanelShareButtons(document.getElementById('view-budget')); }
   if(view === 'salary'){
     fillSalaryInputs();
@@ -33561,6 +33563,7 @@ async function saveDailyPlan(){
     closeDailyPlan();
     renderPlanCalendar();
     if(typeof renderMoodRecent === 'function') renderMoodRecent();
+    if(currentView === 'feed') renderFeed();
     showToast(planHas && diaryHas ? 'Plan and diary saved' : diaryHas && !planHas ? 'Diary saved' : 'Plan saved');
   }catch(e){
     console.error("Couldn't save daily plan:", e);
@@ -33597,6 +33600,7 @@ async function deleteDailyPlan(){
     closeDailyPlan();
     renderPlanCalendar();
     if(typeof renderMoodRecent === 'function') renderMoodRecent();
+    if(currentView === 'feed') renderFeed();
     showToast('Day deleted');
     if(p && Array.isArray(p.photos) && p.photos.length){
       let done = await _dpDeletePaths(p.photos);
@@ -33809,6 +33813,104 @@ async function _dpUploadPhotos(iso){
   }
   return { paths: _dpPhotos.map(x => x.path), added };
 }
+/* ---------- FEED (owner 2026-11-30) ----------
+   Parang Facebook na timeline ng mga araw: bawat araw na may photo O may
+   Diary ay isang post, pinakabago sa itaas. Maikling buod (mood, readiness,
+   bias, trades ng araw, sinunod ang plan) + ang mga sinulat + ang photos.
+   Read-only; ang "Open day" ay bumubukas sa Daily Plan popup. Sa itaas, ang
+   "Today" card para ganahan magsulat (ilang araw na mula sa huling diary).
+   10 post kada batch para hindi sabay-sabay kunin ang lahat ng photo. */
+const FEED_PAGE = 10;
+let _feedShown = FEED_PAGE;
+async function openFeed(){
+  _feedShown = FEED_PAGE;
+  _gdLoad().catch(() => {});
+  const el = document.getElementById('feedList');
+  if(el && !_dpLoaded) el.innerHTML = '<div class="feed-empty">Loading…</div>';
+  if(!_dpLoaded){ try{ await loadDailyPlans(); }catch(e){} }
+  renderFeed();
+}
+const _feedHasDiary = e => !!(e && (e.mood || e.note_trading || e.note_work || e.note_life || e.note));
+function _feedDays(){
+  const days = {};
+  (DAILY_PLANS || []).forEach(p => { if(Array.isArray(p.photos) && p.photos.length) days[p.plan_date] = true; });
+  (typeof MOOD_ENTRIES !== 'undefined' ? MOOD_ENTRIES : []).forEach(e => { if(_feedHasDiary(e)) days[e.entry_date] = true; });
+  return Object.keys(days).sort().reverse();
+}
+function _feedAgo(iso){
+  const d0 = new Date(iso + 'T00:00:00'), t = new Date(); t.setHours(0, 0, 0, 0);
+  const n = Math.round((t - d0) / 86400000);
+  return n <= 0 ? 'Today' : n === 1 ? 'Yesterday' : n < 7 ? `${n} days ago` : n < 30 ? `${Math.round(n / 7)} week${Math.round(n / 7) === 1 ? '' : 's'} ago`
+    : n < 365 ? `${Math.round(n / 30)} month${Math.round(n / 30) === 1 ? '' : 's'} ago` : `${Math.round(n / 365)} year${Math.round(n / 365) === 1 ? '' : 's'} ago`;
+}
+function _feedTodayCard(days){
+  const today = _dpIso(new Date());
+  const lastDiary = (typeof MOOD_ENTRIES !== 'undefined' ? MOOD_ENTRIES : []).filter(_feedHasDiary).map(e => e.entry_date).sort().pop();
+  const wroteToday = lastDiary === today;
+  const gap = lastDiary ? Math.round((new Date(today + 'T00:00:00') - new Date(lastDiary + 'T00:00:00')) / 86400000) : null;
+  const msg = wroteToday ? 'You wrote today. Add a photo or a few more lines anytime.'
+    : gap === null ? 'Your first entry starts the story. One line and a photo is enough.'
+    : gap === 1 ? 'Last entry was yesterday. Keep it going with one line for today.'
+    : `It’s been ${gap} days since your last entry. One line and a photo is enough to pick it back up.`;
+  return `<div class="feed-today">
+    <div><b>${wroteToday ? 'Today is written ✓' : 'How was today?'}</b><span>${escapeHtml(msg)}</span>
+      <em>${days.length} day${days.length === 1 ? '' : 's'} saved so far</em></div>
+    <button type="button" class="ai-btn" onclick="openDailyPlan('${today}')">${wroteToday ? 'Open today' : 'Write today'}</button></div>`;
+}
+function _feedPost(iso){
+  const p = DAILY_PLANS.find(x => x.plan_date === iso) || {};
+  const e = _dpMoodEntry(iso);
+  const mo = e && MOOD_OPTIONS.find(o => o.key === e.mood);
+  const d = new Date(iso + 'T00:00:00');
+  const chips = [];
+  const r = _psychReadiness(p.psych);
+  if(r !== null) chips.push(`<span class="feed-chip ${_readyTone(r)}" title="Readiness before the session">◉ Ready ${r}</span>`);
+  if(p.bias) chips.push(`<span class="feed-chip"><i class="dp-dot ${DP_BIAS_CLS[p.bias] || ''}"></i>${escapeHtml(p.bias)}</span>`);
+  const tr = _dpTradesOn(iso);
+  if(tr.length){
+    const net = tr.reduce((a, t) => a + netPnl(t), 0);
+    chips.push(`<span class="feed-chip">${tr.length} trade${tr.length === 1 ? '' : 's'} · ${tr.filter(_isWin).length}W ${tr.filter(_isLoss).length}L · <b class="${net >= 0 ? 'pos' : 'neg'}">${net >= 0 ? '+' : '−'}$${Math.abs(net).toFixed(0)}</b></span>`);
+  }else if(p.bias === 'No trade' || p.bias) chips.push('<span class="feed-chip muted">No trades</span>');
+  if(p.followed) chips.push(`<span class="feed-chip ${p.followed === 'Yes' ? 'good' : p.followed === 'No' ? 'bad' : ''}">${p.followed === 'Yes' ? '✓ Followed the plan' : p.followed === 'No' ? '✗ Off the plan' : '~ Partly followed'}</span>`);
+  const notes = e ? [['📈', 'Trading', e.note_trading], ['💼', 'Work', e.note_work], ['🌱', 'Life', e.note_life], ['✎', '', e.note]].filter(x => x[2]) : [];
+  const extra = [p.went_well && ['✓', 'Went well', p.went_well], p.improve && ['↗', 'Do better', p.improve]].filter(Boolean);
+  const photos = Array.isArray(p.photos) ? p.photos : [];
+  return `<article class="feed-post" data-iso="${iso}">
+    <header class="feed-head">
+      <span class="feed-mood" title="${mo ? escapeHtml(mo.label) : 'No mood'}">${mo ? mo.emoji : '·'}</span>
+      <div class="feed-when"><b>${d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</b>
+        <span>${_feedAgo(iso)}${mo ? ' · felt ' + escapeHtml(mo.label.toLowerCase()) : ''}</span></div>
+      <button type="button" class="feed-open" onclick="openDailyPlan('${iso}')">Open day</button>
+    </header>
+    ${chips.length ? `<div class="feed-chips">${chips.join('')}</div>` : ''}
+    ${notes.concat(extra).map(([ic, lab, txt]) => `<p class="feed-note">${lab ? `<span class="feed-note-k">${ic} ${lab}</span>` : ''}${escapeHtml(txt)}</p>`).join('')}
+    ${photos.length ? `<div class="feed-photos n${Math.min(photos.length, 4)}">${photos.slice(0, 4).map((ph, i) =>
+        `<button type="button" class="feed-ph" onclick="openFeedPhoto(this)" aria-label="Photo ${i + 1}"><img alt="" data-path="${escapeHtml(ph)}">${i === 3 && photos.length > 4 ? `<span class="feed-more">+${photos.length - 4}</span>` : ''}</button>`).join('')}</div>` : ''}
+  </article>`;
+}
+function renderFeed(){
+  const el = document.getElementById('feedList');
+  if(!el) return;
+  const days = _feedDays();
+  const shown = days.slice(0, _feedShown);
+  const needG = !_gdValid() && shown.some(iso => ((DAILY_PLANS.find(x => x.plan_date === iso) || {}).photos || []).some(p => /^gd:/.test(p) && !_dpPhotoUrl[p]));
+  el.innerHTML = _feedTodayCard(days)
+    + (needG ? `<button type="button" class="dp-ph-google feed-google" onclick="feedShowDrivePhotos()">Show photos <span>(Google Drive)</span></button>` : '')
+    + (days.length ? shown.map(_feedPost).join('') : `<div class="feed-empty">Nothing here yet. Days with a diary entry or photos show up here, newest first.</div>`)
+    + (days.length > shown.length ? `<button type="button" class="drawer-secondary-btn feed-loadmore" onclick="_feedShown += FEED_PAGE; renderFeed();">Show older days (${days.length - shown.length} more)</button>` : '');
+  el.querySelectorAll('.feed-ph img[data-path]').forEach(img => {
+    const b = img.closest('.feed-ph');
+    _dpPhotoSrc(img.dataset.path).then(u => { if(u === 'needs-google') b.classList.add('locked'); else if(u) img.src = u; else b.classList.add('broken'); })
+      .catch(() => b.classList.add('broken'));
+  });
+}
+// Mula sa tap: tawag agad sa Google (naka-preload na ang GIS sa openFeed).
+function feedShowDrivePhotos(){ _gdToken().then(renderFeed).catch(e => showToast(e.message)); }
+function openFeedPhoto(btn){
+  const img = btn.querySelector('img');
+  if(img && img.src) openLightbox(img.src); else if(btn.classList.contains('locked')) feedShowDrivePhotos();
+}
+
 // Ang ✕ at ang pindot sa labas: nagtatanong muna kapag may larawang hindi pa na-save.
 async function closeDailyPlanAsk(){
   if(_dpPhotosNew() && !(await customConfirm('You added photos that are not saved yet. Close and drop them?'))) return;

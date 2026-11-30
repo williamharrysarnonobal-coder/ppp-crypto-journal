@@ -5269,6 +5269,53 @@ body.mobile-mode #view-trade select.tp-inl,body.mobile-mode #view-trade input.tp
   border:1px solid var(--accent);background:color-mix(in srgb, var(--accent) 14%, var(--surface));color:var(--ink);font:600 13.5px var(--font-ui);cursor:pointer;}
 .dp-ph-google span{font-weight:400;color:var(--muted);}
 .dp-ph-google:focus-visible{outline:none;box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent);}
+/* Feed: timeline ng mga araw */
+.feed{display:flex;flex-direction:column;gap:14px;max-width:640px;margin:0 auto;}
+.feed-today{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:16px 18px;border-radius:14px;
+  border:1px solid color-mix(in srgb, var(--accent) 45%, var(--rule));background:color-mix(in srgb, var(--accent) 9%, var(--surface));}
+.feed-today > div{display:flex;flex-direction:column;gap:3px;min-width:0;}
+.feed-today b{font-size:15px;color:var(--ink);}
+.feed-today span{font-size:13px;color:var(--ink);opacity:.85;line-height:1.45;}
+.feed-today em{font-style:normal;font-size:11.5px;color:var(--muted);}
+.feed-today .ai-btn{flex:none;}
+.feed-google{height:44px;}
+.feed-post{border:1px solid var(--rule);border-radius:14px;background:var(--surface);padding:14px 16px 16px;display:flex;flex-direction:column;gap:10px;}
+.feed-head{display:flex;align-items:center;gap:10px;}
+.feed-mood{width:40px;height:40px;flex:none;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:22px;
+  background:color-mix(in srgb, var(--accent) 12%, var(--surface));border:1px solid var(--rule);}
+.feed-when{display:flex;flex-direction:column;min-width:0;flex:1;}
+.feed-when b{font-size:14px;color:var(--ink);}
+.feed-when span{font-size:12px;color:var(--muted);}
+.feed-open{flex:none;background:none;border:1px solid var(--rule);border-radius:8px;color:var(--muted);font:500 12px var(--font-ui);padding:6px 10px;cursor:pointer;}
+.feed-open:hover,.feed-open:focus-visible{border-color:var(--accent);color:var(--accent);outline:none;}
+.feed-chips{display:flex;flex-wrap:wrap;gap:6px;}
+.feed-chip{display:inline-flex;align-items:center;gap:5px;padding:4px 9px;border-radius:999px;border:1px solid var(--rule);font-size:12px;color:var(--ink);
+  font-variant-numeric:tabular-nums;}
+.feed-chip.good{border-color:color-mix(in srgb, var(--win, #3fb950) 55%, var(--rule));}
+.feed-chip.warn{border-color:color-mix(in srgb, #d29922 55%, var(--rule));}
+.feed-chip.bad{border-color:color-mix(in srgb, var(--loss) 55%, var(--rule));}
+.feed-chip.muted{color:var(--muted);}
+.feed-note{margin:0;font-size:14px;line-height:1.55;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;}
+.feed-note-k{display:block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:2px;}
+.feed-photos{display:grid;gap:4px;border-radius:10px;overflow:hidden;}
+.feed-photos.n1{grid-template-columns:1fr;}
+.feed-photos.n2{grid-template-columns:1fr 1fr;}
+.feed-photos.n3{grid-template-columns:2fr 1fr;grid-template-rows:1fr 1fr;}
+.feed-photos.n3 .feed-ph:first-child{grid-row:1/3;}
+.feed-photos.n4{grid-template-columns:1fr 1fr;}
+.feed-ph{position:relative;padding:0;border:0;background:var(--rule);cursor:zoom-in;aspect-ratio:1/1;overflow:hidden;}
+.feed-photos.n1 .feed-ph{aspect-ratio:4/3;}
+.feed-photos.n3 .feed-ph:first-child{aspect-ratio:auto;}
+.feed-ph img{width:100%;height:100%;object-fit:cover;display:block;}
+.feed-ph.locked img,.feed-ph.broken img{visibility:hidden;}
+.feed-ph.locked::after{content:'🔒';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;opacity:.6;}
+.feed-more{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,.5);color:#fff;font:700 22px var(--font-ui);}
+.feed-empty{padding:28px 16px;text-align:center;color:var(--muted);font-size:13.5px;}
+.feed-loadmore{align-self:center;}
+@media (max-width:640px){
+  .feed-today{flex-direction:column;align-items:stretch;}
+  .feed-post{padding:12px 12px 14px;}
+}
 .dp-phc{position:absolute;bottom:6px;left:8px;font-size:11px;line-height:1;color:var(--muted);}
 #dpMood{display:flex;align-items:center;flex-wrap:wrap;gap:6px;}
 /* Daily Plan: naka-lock ang After the session hanggang gabi */
