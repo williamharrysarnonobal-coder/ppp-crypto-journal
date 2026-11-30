@@ -664,6 +664,15 @@ find/replace, try the LF form, then the CRLF form.
   Ctrl+Shift+R), so the newest build loads. The unlock time is saved first, so
   the reload does not lock again. Skipped (plain unlock) when any
   `.modal-overlay.open` (unsaved typing) and once for the Face ID offer.
+- **Feed comments** (owner 2026-11-30, `supabase_feed_comments.sql`, table
+  `feed_comments` id/user_id/day/body/created_at/updated_at, own-rows RLS):
+  Facebook-style comments under each Feed post for things remembered later.
+  `loadFeedComments` runs with `loadDailyPlans` in `openFeed`; `_feedCmtsHtml`
+  renders list + "Write a comment…" (Enter = Post, Shift+Enter = new line).
+  Edit inline (Esc cancels, empty = delete), Delete asks first, "Edited" when
+  updated_at > created_at. Typed text survives a re-render (`_fcDraft`).
+  Missing table → note to run the SQL (also in DB_CHECKS). Share image keeps
+  the comments but not the box or Edit/Delete.
 - **Share image and `<img>`** (2026-11-30): `sharePanel` leaves out any `<img>`
   that has not loaded (a locked Feed photo made html-to-image fail with
   "[object Event]"), and turns off cacheBust for `.feed-post` (blob: URLs).

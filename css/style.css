@@ -5303,6 +5303,24 @@ body.mobile-mode #view-trade select.tp-inl,body.mobile-mode #view-trade input.tp
 .feed-warn span{flex:1;min-width:0;}
 .feed-warn .ai-btn{flex:none;}
 @media (max-width:640px){ .feed-warn{flex-direction:column;align-items:stretch;} }
+/* Feed comments (2026-11-30) */
+.feed-cmts{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--rule);padding-top:10px;margin-top:2px;}
+.feed-cmt-count{font-size:12px;color:var(--muted);font-weight:600;}
+.feed-cmt{background:color-mix(in srgb, var(--ink) 5%, var(--surface));border-radius:12px;padding:8px 12px;max-width:100%;}
+.feed-cmt-body{margin:0;font-size:14px;line-height:1.5;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;}
+.feed-cmt-meta{display:flex;align-items:center;gap:10px;margin-top:4px;font-size:12px;color:var(--muted);flex-wrap:wrap;}
+.feed-cmt-acts{display:inline-flex;gap:12px;}
+.feed-cmt-acts button{background:none;border:0;padding:4px 0;font:inherit;font-size:12px;font-weight:600;color:var(--muted);cursor:pointer;}
+.feed-cmt-acts button:hover,.feed-cmt-acts button:focus-visible{color:var(--accent);}
+.feed-cmt.editing .feed-cmt-acts{margin-top:6px;}
+.feed-cmt-form{display:flex;align-items:flex-end;gap:8px;}
+.feed-cmt-input{flex:1;min-width:0;resize:none;border:1px solid var(--rule);border-radius:18px;background:var(--bg, var(--surface));color:var(--ink);
+  padding:9px 14px;font:inherit;font-size:16px;line-height:1.4;max-height:220px;}
+.feed-cmt.editing .feed-cmt-input{width:100%;border-radius:10px;}
+.feed-cmt-input:focus{outline:none;border-color:var(--accent);}
+.feed-cmt-send{flex:none;border:0;border-radius:18px;padding:9px 16px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;
+  background:var(--accent);color:#14110a;}
+.feed-cmt-need{margin:0;font-size:12px;color:var(--muted);}
 .feed-note{margin:0;font-size:14px;line-height:1.55;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;}
 .feed-note-k{display:block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:2px;}
 .feed-photos{display:grid;gap:4px;border-radius:10px;overflow:hidden;}

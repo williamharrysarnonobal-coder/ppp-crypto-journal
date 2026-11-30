@@ -9351,6 +9351,7 @@ const DB_CHECKS = [
   { file:'supabase_trading_journal_entry_confluence.sql', what:'Entry Confluence tags on trades', table:'trading_journal', col:'entry_confluence' },
   { file:'supabase_trading_journal_chart_shots.sql', what:'Chart screenshots (Higher / Setup / Entry TF)', table:'trading_journal', col:'chart_shots', also:{ table:'position_setups', col:'chart_shots' } },
   { file:'supabase_daily_plans.sql', what:'Daily Plan, the psychology check-in and photos', table:'daily_plans', col:'psych,photos' },
+  { file:'supabase_feed_comments.sql', what:'Comments on Feed posts', table:'feed_comments', col:'day,body' },
   { file:'supabase_app_visits.sql', what:'Daily Check-in Streak (days you opened the app)', table:'app_visits', col:'visit_date' },
   { file:'supabase_push_subscriptions.sql', what:'Phone notifications (push)', table:'push_subscriptions', col:'endpoint,prefs' },
   { file:'supabase_playbooks.sql', what:'Playbooks (your own confluence checklists)', table:'playbooks', col:'key,items' },
@@ -33845,8 +33846,107 @@ async function openFeed(){
   // Ipakita agad ang nasa memory, tapos kunin ulit ang pinakabago (hal. may
   // idinagdag sa ibang device habang bukas ang tab na ito).
   if(_dpLoaded) renderFeed(); else if(el) el.innerHTML = '<div class="feed-empty">Loading…</div>';
-  try{ await loadDailyPlans(); }catch(e){}
+  try{ await Promise.all([loadDailyPlans(), loadFeedComments()]); }catch(e){}
   if(currentView === 'feed') renderFeed();
+}
+
+/* COMMENTS sa Feed post (owner 2026-11-30): parang Facebook, pandagdag kapag
+   may biglang naalala tungkol sa araw. Table feed_comments (isang row bawat
+   comment). Enter = Post, Shift+Enter = bagong linya. Nasa share image ang
+   mga comment pero hindi ang "Write a comment" box. Ang tinatype ay naiiwan
+   (_fcDraft) kahit mag-render ulit ang Feed. */
+let FEED_COMMENTS = [], _fcMissing = false, _fcEditing = null;
+const _fcDraft = {};
+const _fcHeaders = extra => Object.assign({ apikey: SUPABASE_KEY, Authorization: `Bearer ${USER_ACCESS_TOKEN}`, 'Content-Type': 'application/json' }, extra || {});
+async function loadFeedComments(){
+  try{
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/feed_comments?select=id,day,body,created_at,updated_at&order=created_at.asc`, { headers: _fcHeaders() });
+    if(!res.ok){ const t = await res.text(); _fcMissing = /feed_comments|PGRST205|42P01/.test(t); throw new Error(t); }
+    FEED_COMMENTS = await res.json(); _fcMissing = false;
+  }catch(e){ console.error("Couldn't load feed comments:", e); }
+}
+function _fcWhen(c){
+  const t = new Date(c.created_at), m = Math.round((Date.now() - t) / 60000);
+  const s = m < 1 ? 'Just now' : m < 60 ? `${m}m` : m < 1440 ? `${Math.round(m / 60)}h`
+    : t.toLocaleDateString('en-US', { month: 'short', day: 'numeric', ...(t.getFullYear() !== new Date().getFullYear() ? { year: 'numeric' } : {}) }) + ' · ' + t.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+  return s + (c.updated_at && new Date(c.updated_at) - t > 5000 ? ' · Edited' : '');
+}
+function _feedCmtsHtml(iso){
+  const list = FEED_COMMENTS.filter(c => c.day === iso);
+  const items = list.map(c => _fcEditing === c.id
+    ? `<div class="feed-cmt editing" data-id="${c.id}">
+        <textarea class="feed-cmt-input" maxlength="2000" rows="2" aria-label="Edit comment" onkeydown="_fcKey(event, '${iso}', ${c.id})" oninput="_fcGrow(this)">${escapeHtml(c.body)}</textarea>
+        <div class="feed-cmt-acts"><button type="button" onclick="feedCommentSave(${c.id})">Save</button><button type="button" onclick="_fcEditing = null; _fcRefresh('${iso}')">Cancel</button></div></div>`
+    : `<div class="feed-cmt" data-id="${c.id}"><p class="feed-cmt-body">${escapeHtml(c.body)}</p>
+        <div class="feed-cmt-meta"><span>${_fcWhen(c)}</span><span class="feed-cmt-acts"><button type="button" onclick="feedCommentEdit(${c.id})">Edit</button><button type="button" onclick="feedCommentDelete(${c.id})">Delete</button></span></div></div>`).join('');
+  const form = _fcMissing
+    ? `<p class="feed-cmt-need">Comments need a one-time database update: run <b>supabase_feed_comments.sql</b> in Supabase.</p>`
+    : `<div class="feed-cmt-form"><textarea class="feed-cmt-input" maxlength="2000" rows="1" placeholder="Write a comment…" aria-label="Write a comment"
+        onkeydown="_fcKey(event, '${iso}')" oninput="_fcDraft['${iso}'] = this.value; _fcGrow(this)">${escapeHtml(_fcDraft[iso] || '')}</textarea>
+        <button type="button" class="feed-cmt-send" onclick="feedCommentPost('${iso}')" aria-label="Post comment">Post</button></div>`;
+  return `<section class="feed-cmts" data-iso="${iso}">${list.length ? `<div class="feed-cmt-count">${list.length} comment${list.length === 1 ? '' : 's'}</div>` : ''}${items}${form}</section>`;
+}
+function _fcGrow(t){ t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 220) + 'px'; }
+function _fcRefresh(iso, focusSel){
+  const box = document.querySelector(`.feed-cmts[data-iso="${iso}"]`);
+  if(!box) return;
+  box.outerHTML = _feedCmtsHtml(iso);
+  const nb = document.querySelector(`.feed-cmts[data-iso="${iso}"]`);
+  nb.querySelectorAll('textarea').forEach(_fcGrow);
+  const f = focusSel && nb.querySelector(focusSel);
+  if(f){ f.focus({ preventScroll: true }); f.setSelectionRange(f.value.length, f.value.length); }
+}
+function _fcKey(e, iso, id){
+  if(e.key === 'Enter' && !e.shiftKey && !e.isComposing){ e.preventDefault(); id ? feedCommentSave(id) : feedCommentPost(iso); }
+  else if(e.key === 'Escape' && id){ e.preventDefault(); _fcEditing = null; _fcRefresh(iso); }
+}
+let _fcBusy = false;
+async function feedCommentPost(iso){
+  const body = (_fcDraft[iso] || '').trim();
+  if(!body || _fcBusy) return;
+  _fcBusy = true;
+  try{
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/feed_comments`, { method: 'POST', headers: _fcHeaders({ Prefer: 'return=representation' }), body: JSON.stringify({ day: iso, body }) });
+    if(!res.ok) throw new Error(await res.text());
+    const [row] = await res.json();
+    FEED_COMMENTS.push(row); delete _fcDraft[iso];
+    _fcRefresh(iso, '.feed-cmt-form textarea');
+  }catch(e){ console.error(e); showToast("Couldn't post the comment. Try again."); }
+  finally{ _fcBusy = false; }
+}
+function feedCommentEdit(id){
+  const c = FEED_COMMENTS.find(x => x.id === id); if(!c) return;
+  const prev = _fcEditing && FEED_COMMENTS.find(x => x.id === _fcEditing);
+  _fcEditing = id;
+  if(prev && prev.day !== c.day) _fcRefresh(prev.day);
+  _fcRefresh(c.day, '.feed-cmt.editing textarea');
+}
+async function feedCommentSave(id){
+  const c = FEED_COMMENTS.find(x => x.id === id); if(!c || _fcBusy) return;
+  const ta = document.querySelector(`.feed-cmt.editing[data-id="${id}"] textarea`);
+  const body = ta ? ta.value.trim() : '';
+  if(!body){ feedCommentDelete(id); return; }
+  if(body === c.body){ _fcEditing = null; _fcRefresh(c.day); return; }
+  _fcBusy = true;
+  try{
+    const updated_at = new Date().toISOString();
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/feed_comments?id=eq.${id}`, { method: 'PATCH', headers: _fcHeaders({ Prefer: 'return=minimal' }), body: JSON.stringify({ body, updated_at }) });
+    if(!res.ok) throw new Error(await res.text());
+    c.body = body; c.updated_at = updated_at; _fcEditing = null;
+    _fcRefresh(c.day);
+  }catch(e){ console.error(e); showToast("Couldn't save the comment. Try again."); }
+  finally{ _fcBusy = false; }
+}
+async function feedCommentDelete(id){
+  const c = FEED_COMMENTS.find(x => x.id === id); if(!c) return;
+  if(!(await customConfirm('Delete this comment?'))) return;
+  try{
+    const res = await fetch(`${SUPABASE_URL}/rest/v1/feed_comments?id=eq.${id}`, { method: 'DELETE', headers: _fcHeaders() });
+    if(!res.ok) throw new Error(await res.text());
+    FEED_COMMENTS = FEED_COMMENTS.filter(x => x.id !== id);
+    if(_fcEditing === id) _fcEditing = null;
+    _fcRefresh(c.day);
+  }catch(e){ console.error(e); showToast("Couldn't delete the comment. Try again."); }
 }
 const _feedHasDiary = e => !!(e && (e.mood || e.note_trading || e.note_work || e.note_life || e.note));
 function _feedDays(){
@@ -33922,6 +34022,7 @@ function _feedPost(iso){
     ${plan.concat(notes, extra).map(([ic, lab, txt]) => `<p class="feed-note">${lab ? `<span class="feed-note-k">${ic} ${lab}</span>` : ''}${escapeHtml(txt)}</p>`).join('')}
     ${photos.length ? `<div class="feed-photos n${Math.min(photos.length, 5)}">${photos.slice(0, 5).map((ph, i) =>
         `<button type="button" class="feed-ph" onclick="openFeedPhoto(this, ${i})" aria-label="Photo ${i + 1} of ${photos.length}"><img alt="" data-path="${escapeHtml(ph)}">${i === 4 && photos.length > 5 ? `<span class="feed-more">+${photos.length - 5}</span>` : ''}</button>`).join('')}</div>` : ''}
+    ${_feedCmtsHtml(iso)}
   </article>`;
 }
 function renderFeed(){
@@ -33934,6 +34035,7 @@ function renderFeed(){
     + (needG ? `<button type="button" class="dp-ph-google feed-google" onclick="feedShowDrivePhotos()">Show photos <span>(Google Drive)</span></button>` : '')
     + (days.length ? shown.map(_feedPost).join('') : `<div class="feed-empty">Nothing here yet. Days with a diary entry or photos show up here, newest first.</div>`)
     + (days.length > shown.length ? `<button type="button" class="drawer-secondary-btn feed-loadmore" onclick="_feedShown += FEED_PAGE; renderFeed();">Show older days (${days.length - shown.length} more)</button>` : '');
+  el.querySelectorAll('.feed-cmt-input').forEach(t => { if(t.value) _fcGrow(t); });
   el.querySelectorAll('.feed-ph img[data-path]').forEach(img => {
     const b = img.closest('.feed-ph');
     _dpPhotoSrc(img.dataset.path).then(u => { if(u === 'needs-google') b.classList.add('locked'); else if(u) img.src = u; else b.classList.add('broken'); })
@@ -36547,7 +36649,7 @@ async function sharePanel(panel, h){
       // Budget: the Easy Add / + Add buttons and the filter row aren't part of the picture.
       // An <img> that never loaded (Feed photo waiting for Google) failed the
       // whole picture with "[object Event]": leave it out, the tile stays.
-      filter: n => !(n.tagName === 'IMG' && !(n.complete && n.naturalWidth)) && !(n.classList && (n.classList.contains('panel-share') || n.classList.contains('dash-gear') || n.classList.contains('bud-actions') || n.classList.contains('bud-filters') || n.classList.contains('bud-limit-acts') || n.classList.contains('bud-limit-set') || n.classList.contains('feed-open')))
+      filter: n => !(n.tagName === 'IMG' && !(n.complete && n.naturalWidth)) && !(n.classList && (n.classList.contains('panel-share') || n.classList.contains('dash-gear') || n.classList.contains('bud-actions') || n.classList.contains('bud-filters') || n.classList.contains('bud-limit-acts') || n.classList.contains('bud-limit-set') || n.classList.contains('feed-open') || n.classList.contains('feed-cmt-form') || n.classList.contains('feed-cmt-acts') || n.classList.contains('feed-cmt-need')))
     }).finally(() => { if(narrowed){ panel.style.width = oldWidth; panel.style.maxWidth = oldMax; } });
     const pad = 48, foot = 84;
     // Ang mababang box (hal. Discipline) ay hindi nagiging manipis na guhit:
