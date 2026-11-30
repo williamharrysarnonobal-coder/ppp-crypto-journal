@@ -5286,6 +5286,9 @@ body.mobile-mode #view-trade select.tp-inl,body.mobile-mode #view-trade input.tp
 .feed-when{display:flex;flex-direction:column;min-width:0;flex:1;}
 .feed-when b{font-size:14px;color:var(--ink);}
 .feed-when span{font-size:12px;color:var(--muted);}
+.feed-share{flex:none;display:inline-flex;align-items:center;justify-content:center;width:32px;height:32px;border-radius:8px;border:1px solid var(--rule);
+  background:none;color:var(--muted);cursor:pointer;padding:0;}
+.feed-share:hover,.feed-share:focus-visible{color:var(--accent);border-color:var(--accent);outline:none;}
 .feed-open{flex:none;background:none;border:1px solid var(--rule);border-radius:8px;color:var(--muted);font:500 12px var(--font-ui);padding:6px 10px;cursor:pointer;}
 .feed-open:hover,.feed-open:focus-visible{border-color:var(--accent);color:var(--accent);outline:none;}
 .feed-chips{display:flex;flex-wrap:wrap;gap:6px;}

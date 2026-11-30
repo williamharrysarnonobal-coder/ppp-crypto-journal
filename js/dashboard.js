@@ -33826,9 +33826,11 @@ async function openFeed(){
   _feedShown = FEED_PAGE;
   _gdLoad().catch(() => {});
   const el = document.getElementById('feedList');
-  if(el && !_dpLoaded) el.innerHTML = '<div class="feed-empty">Loading…</div>';
-  if(!_dpLoaded){ try{ await loadDailyPlans(); }catch(e){} }
-  renderFeed();
+  // Ipakita agad ang nasa memory, tapos kunin ulit ang pinakabago (hal. may
+  // idinagdag sa ibang device habang bukas ang tab na ito).
+  if(_dpLoaded) renderFeed(); else if(el) el.innerHTML = '<div class="feed-empty">Loading…</div>';
+  try{ await loadDailyPlans(); }catch(e){}
+  if(currentView === 'feed') renderFeed();
 }
 const _feedHasDiary = e => !!(e && (e.mood || e.note_trading || e.note_work || e.note_life || e.note));
 function _feedDays(){
@@ -33880,6 +33882,7 @@ function _feedPost(iso){
       <span class="feed-mood" title="${mo ? escapeHtml(mo.label) : 'No mood'}">${mo ? mo.emoji : '·'}</span>
       <div class="feed-when"><b>${d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}</b>
         <span>${_feedAgo(iso)}${mo ? ' · felt ' + escapeHtml(mo.label.toLowerCase()) : ''}</span></div>
+      <button type="button" class="panel-share feed-share" title="Share as an image" aria-label="Share this day" onclick="shareFeedPost(this)">${PANEL_SHARE_ICON}</button>
       <button type="button" class="feed-open" onclick="openDailyPlan('${iso}')">Open day</button>
     </header>
     ${chips.length ? `<div class="feed-chips">${chips.join('')}</div>` : ''}
@@ -33906,6 +33909,13 @@ function renderFeed(){
 }
 // Mula sa tap: tawag agad sa Google (naka-preload na ang GIS sa openFeed).
 function feedShowDrivePhotos(){ _gdToken().then(renderFeed).catch(e => showToast(e.message)); }
+// Share ng isang post bilang larawan (parehong share ng ibang box). Ang
+// "Open day" at ang share button ay hindi kasama sa larawan.
+function shareFeedPost(btn){
+  const post = btn.closest('.feed-post');
+  if(post) sharePanel(post, post.querySelector('.feed-when b'));
+}
+
 /* GALLERY ng isang araw: lahat ng photo (hindi lang ang 5 sa post), ‹ ›,
    swipe, at ←/→/Esc. Ang +N ay bumubukas dito sa ika-5 na photo. */
 let _fgList = [], _fgAt = 0;
@@ -36501,7 +36511,7 @@ async function sharePanel(panel, h){
       pixelRatio: Math.max(2, Math.min(4, 1200 / Math.max(1, panel.getBoundingClientRect().width))), cacheBust: true,
       backgroundColor: css.backgroundColor && css.backgroundColor !== 'rgba(0, 0, 0, 0)' ? css.backgroundColor : pageBg,
       // Budget: the Easy Add / + Add buttons and the filter row aren't part of the picture.
-      filter: n => !(n.classList && (n.classList.contains('panel-share') || n.classList.contains('dash-gear') || n.classList.contains('bud-actions') || n.classList.contains('bud-filters') || n.classList.contains('bud-limit-acts') || n.classList.contains('bud-limit-set')))
+      filter: n => !(n.classList && (n.classList.contains('panel-share') || n.classList.contains('dash-gear') || n.classList.contains('bud-actions') || n.classList.contains('bud-filters') || n.classList.contains('bud-limit-acts') || n.classList.contains('bud-limit-set') || n.classList.contains('feed-open')))
     }).finally(() => { if(narrowed){ panel.style.width = oldWidth; panel.style.maxWidth = oldMax; } });
     const pad = 48, foot = 84;
     // Ang mababang box (hal. Discipline) ay hindi nagiging manipis na guhit:
