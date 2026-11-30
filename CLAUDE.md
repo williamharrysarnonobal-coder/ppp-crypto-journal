@@ -329,6 +329,18 @@ find/replace, try the LF form, then the CRLF form.
   Storage after the save; closing with unsaved photos asks first. `photos` is
   sent only when photos changed, so saves still work before the column
   exists. Deleting the day deletes its photos. Calendar cell shows 📷N.
+  **Since 2026-11-30 new photos go to the owner's Google Drive** (not
+  Supabase): path `gd:<fileId>` in `Tanaydana Memories/<YYYY-MM>`. Google
+  Cloud project `tanaydana` on the owner's personal Gmail, OAuth "External /
+  Testing" with the owner as the only test user, scope `drive.file` only,
+  Web client ID in `GD_CLIENT_ID` (public by design; NO client secret is used
+  or stored). Token via Google Identity Services (`_gdToken`, 1 h, kept in
+  sessionStorage); it must be requested straight from a tap, so the GIS
+  script preloads when the day popup opens and Save asks for it before any
+  await. No token → "Show photos (Google Drive)" button, tiles locked. Removed
+  Drive photos go to Drive Trash (`_dpDeletePaths`); old Supabase paths still
+  load and delete as before. Google closed/failed → nothing saved, photos stay
+  "not saved".
 - **Budget page** (sidebar › Money › Budget, view `budget`, owner 2026-11-28):
   the family's palengke tracker. Its OWN table `budget_transactions`
   (supabase_budget_transactions.sql, run by the owner; in DB_CHECKS,

@@ -33455,6 +33455,7 @@ function openDailyPlan(iso){
   _renderPsychFields();
   _fillDpDiary(iso);
   _fillDpPhotos(p);
+  _gdLoad().catch(() => {});   // handa na ang Google sign-in bago pa pindutin ang Save
   const oldNote = document.getElementById('dpDraftNote'); if(oldNote) oldNote.remove();
   _dpRestoreDraft(iso);
   _attachDpInfo();
@@ -33500,6 +33501,11 @@ async function saveDailyPlan(){
     || row.went_well || row.improve || Object.keys(row.psych).length || _dpPhotos.length;
   const existing = DAILY_PLANS.some(p => p.plan_date === _dpEditing);
   const photosChanged = _dpPhotosChanged();
+  // Google sign-in AGAD mula sa tap (bago ang anumang await), para hindi
+  // harangin ang popup. Kailangan kapag may bagong photo o may tinanggal sa Drive.
+  const gdNeedNew = _dpPhotosNew(), gdNeed = gdNeedNew || _dpPhotosGone.some(p => /^gd:/.test(p));
+  const gdTokP = gdNeed && !_gdValid() ? _gdToken() : null;
+  if(gdTokP) gdTokP.catch(() => {});
   const diaryHas = _dpMood || ['dpMoodTrading','dpMoodWork','dpMoodLife','dpMoodNote'].some(id => document.getElementById(id).value.trim());
   if(!planHas && !existing && !diaryHas){
     err.textContent = 'Nothing to save yet. Pick a bias, a mood, or write something first.';
@@ -33516,6 +33522,10 @@ async function saveDailyPlan(){
       // Ang photos ay isinasama lang kapag may binago, kaya hindi pumapalya ang
       // Save sa database na wala pang photos column.
       if(photosChanged){
+        if(gdTokP){
+          btn.textContent = 'Google sign-in…';
+          try{ await gdTokP; }catch(e){ if(gdNeedNew) throw e; }   // tinanggal lang: tuloy, maiiwan sa Drive
+        }
         if(_dpPhotosNew()) btn.textContent = 'Uploading photos…';
         upPhotos = await _dpUploadPhotos(_dpEditing);
         row.photos = upPhotos.paths;
@@ -33539,9 +33549,10 @@ async function saveDailyPlan(){
       _dpLoaded = true;
       if(upPhotos){
         upPhotos.added = [];   // nakakabit na sa araw; huwag nang burahin
-        _dpPhotos.forEach(x => { if(x.blob){ URL.revokeObjectURL(x.url); delete x.blob; delete x.url; } });
+        // Ang object url ay naiwan sa _dpPhotoUrl para sa Drive (walang download ulit).
+        _dpPhotos.forEach(x => { if(x.blob){ if(!/^gd:/.test(x.path)) URL.revokeObjectURL(x.url); delete x.blob; delete x.url; } });
         const gone = _dpPhotosGone.filter(g => !(saved.photos || []).includes(g));
-        if(gone.length){ try{ await sb.storage.from('setup-screenshots').remove(gone); }catch(_){} }
+        if(gone.length) await _dpDeletePaths(gone);
         _dpPhotosGone = [];
       }
     }
@@ -33556,7 +33567,7 @@ async function saveDailyPlan(){
     err.textContent = "Couldn't save: " + e.message;
     // Na-upload na pero hindi naisulat sa araw: burahin, at ibalik bilang "bago".
     if(upPhotos && upPhotos.added.length){
-      try{ await sb.storage.from('setup-screenshots').remove(upPhotos.added); }catch(_){}
+      await _dpDeletePaths(upPhotos.added);
       _dpPhotos.forEach(x => { if(x.blob) delete x.path; });
     }
   }finally{
@@ -33587,21 +33598,111 @@ async function deleteDailyPlan(){
     renderPlanCalendar();
     if(typeof renderMoodRecent === 'function') renderMoodRecent();
     showToast('Day deleted');
-    if(p && Array.isArray(p.photos) && p.photos.length){ try{ await sb.storage.from('setup-screenshots').remove(p.photos); }catch(_){} }
+    if(p && Array.isArray(p.photos) && p.photos.length){
+      let done = await _dpDeletePaths(p.photos);
+      if(!done){ try{ await _gdToken(); done = await _dpDeletePaths(p.photos.filter(x => /^gd:/.test(x))); }catch(_){} }
+      if(!done) showToast(`Day deleted. Its photos are still in Google Drive › ${GD_ROOT}.`);
+    }
   }catch(e){
     await customAlert("Couldn't delete: " + e.message);
   }
 }
 
 /* MGA LARAWAN NG ARAW (memories). Nasa daily_plans.photos (jsonb na listahan
-   ng path) at ang files ay sa 'setup-screenshots' bucket, sa
-   {user_id}/memories/. Pinapaliit muna (hanggang 2000px na JPEG). Ang bagong
-   pili ay nasa popup lang hanggang pindutin ang Save; doon pa lang ina-upload.
-   Ang tinanggal ay binubura sa Storage pagkatapos ma-save. */
+   ng path). Mula 2026-11-30 ang mga BAGO ay sa Google Drive ng owner (path
+   "gd:<file id>", folder "Tanaydana Memories/<YYYY-MM>"), para hindi mapuno ang
+   Supabase. Ang mga luma (walang "gd:") ay nasa 'setup-screenshots' bucket pa
+   rin at gumagana. Pinapaliit muna (hanggang 2000px na JPEG). Ang bagong pili
+   ay nasa popup lang hanggang pindutin ang Save; doon pa lang ina-upload. Ang
+   tinanggal ay binubura (Drive: sa Trash) pagkatapos ma-save. */
 let _dpPhotos = [];        // [{path}] na naka-save, o [{blob, url}] na bago
 let _dpPhotosGone = [];
-const _dpPhotoUrl = {};    // path -> signed url (1 oras)
+const _dpPhotoUrl = {};    // path -> signed url (1 oras) / object url (Drive)
 const _DP_PHOTO_MAX = 2000;
+
+/* GOOGLE DRIVE. Google Identity Services token sa browser lang (walang
+   secret): scope drive.file = ang mga file lang na ginawa ng site na ito ang
+   nakikita. Ang token ay 1 oras; kapag wala o luma na, kailangan ng isang tap
+   (popup). Ang GIS script ay ikinakarga pagbukas ng Daily Plan para ang
+   popup ay tumawag agad mula sa tap (kung hindi, haharangin ng browser). */
+const GD_CLIENT_ID = '988204237212-0obn7o5hi8knqejtbs5nuukblvtjtikc.apps.googleusercontent.com';
+const GD_SCOPE = 'https://www.googleapis.com/auth/drive.file';
+const GD_ROOT = 'Tanaydana Memories';
+const _GD_TOK_SS = 'tanaydana-gd-token';
+let _gdTok = null, _gdClient = null, _gdLoadP = null;
+const _gdFolderIds = {};
+try{ const s = JSON.parse(sessionStorage.getItem(_GD_TOK_SS) || 'null'); if(s && s.t && s.exp) _gdTok = s; }catch(e){}
+const _gdValid = () => !!(_gdTok && _gdTok.exp > Date.now() + 60000);
+const _gdReady = () => !!(window.google && google.accounts && google.accounts.oauth2);
+function _gdLoad(){
+  if(_gdReady()) return Promise.resolve();
+  if(_gdLoadP) return _gdLoadP;
+  _gdLoadP = new Promise((ok, no) => {
+    const s = document.createElement('script');
+    s.src = 'https://accounts.google.com/gsi/client'; s.async = true;
+    s.onload = () => ok(); s.onerror = () => { _gdLoadP = null; no(new Error('Could not load Google sign-in. Check the connection.')); };
+    document.head.appendChild(s);
+  });
+  return _gdLoadP;
+}
+// Dapat tawagin mula sa tap, bago ang anumang await.
+function _gdToken(){
+  if(_gdValid()) return Promise.resolve(_gdTok.t);
+  if(!_gdReady()) return _gdLoad().then(() => { throw new Error('Google sign-in was still loading. Tap again.'); });
+  return new Promise((ok, no) => {
+    if(!_gdClient) _gdClient = google.accounts.oauth2.initTokenClient({ client_id: GD_CLIENT_ID, scope: GD_SCOPE, callback: () => {} });
+    _gdClient.callback = r => {
+      if(!r || r.error || !r.access_token) return no(new Error('Google sign-in failed' + (r && r.error ? ': ' + r.error : '.')));
+      if(google.accounts.oauth2.hasGrantedAllScopes && !google.accounts.oauth2.hasGrantedAllScopes(r, GD_SCOPE))
+        return no(new Error('Allow Google Drive access to save photos.'));
+      _gdTok = { t: r.access_token, exp: Date.now() + (Number(r.expires_in) || 3600) * 1000 };
+      try{ sessionStorage.setItem(_GD_TOK_SS, JSON.stringify(_gdTok)); }catch(e){}
+      ok(_gdTok.t);
+    };
+    _gdClient.error_callback = e => no(new Error(e && e.type === 'popup_closed' ? 'Google sign-in was closed.' : 'Google sign-in was blocked. Tap again.'));
+    _gdClient.requestAccessToken({ prompt: '' });
+  });
+}
+async function _gdApi(url, opt){
+  opt = opt || {};
+  const r = await fetch(url, { ...opt, headers: { ...(opt.headers || {}), Authorization: 'Bearer ' + (_gdTok && _gdTok.t) } });
+  if(r.status === 401){ _gdTok = null; try{ sessionStorage.removeItem(_GD_TOK_SS); }catch(e){} }
+  if(!r.ok){ let t = ''; try{ t = await r.text(); }catch(e){} throw new Error('Google Drive ' + r.status + (t ? ': ' + t.slice(0, 160) : '')); }
+  return r;
+}
+async function _gdFolder(name, parent){
+  const key = (parent || '') + '/' + name;
+  if(_gdFolderIds[key]) return _gdFolderIds[key];
+  const q = `name='${name.replace(/'/g, "\\'")}' and mimeType='application/vnd.google-apps.folder' and trashed=false` + (parent ? ` and '${parent}' in parents` : '');
+  const list = await (await _gdApi('https://www.googleapis.com/drive/v3/files?fields=files(id)&pageSize=1&q=' + encodeURIComponent(q))).json();
+  let id = list.files && list.files[0] && list.files[0].id;
+  if(!id){
+    const made = await (await _gdApi('https://www.googleapis.com/drive/v3/files?fields=id', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, mimeType: 'application/vnd.google-apps.folder', ...(parent ? { parents: [parent] } : {}) }) })).json();
+    id = made.id;
+  }
+  _gdFolderIds[key] = id;
+  return id;
+}
+async function _gdUpload(blob, name, parent){
+  const b = 'tdb' + Math.random().toString(36).slice(2);
+  const body = new Blob([`--${b}\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n${JSON.stringify({ name, parents: [parent] })}\r\n--${b}\r\nContent-Type: ${blob.type || 'image/jpeg'}\r\n\r\n`, blob, `\r\n--${b}--`]);
+  const r = await _gdApi('https://www.googleapis.com/upload/drive/v3/files?uploadType=multipart&fields=id', { method: 'POST', headers: { 'Content-Type': 'multipart/related; boundary=' + b }, body });
+  return (await r.json()).id;
+}
+const _gdTrash = id => _gdApi(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(id)}`, { method: 'PATCH', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ trashed: true }) });
+// Binubura ang mga file ng larawan: Supabase (luma) o Drive (sa Trash, kapag may token).
+async function _dpDeletePaths(paths){
+  const sbP = paths.filter(p => !/^gd:/.test(p)), gd = paths.filter(p => /^gd:/.test(p)).map(p => p.slice(3));
+  if(sbP.length){ try{ await sb.storage.from('setup-screenshots').remove(sbP); }catch(_){} }
+  if(!gd.length) return true;
+  if(!_gdValid()) return false;
+  for(const id of gd){ try{ await _gdTrash(id); }catch(_){} }
+  return true;
+}
+function dpShowDrivePhotos(){
+  _gdToken().then(() => renderDpPhotos()).catch(e => { const h = document.getElementById('dpError'); if(h) h.textContent = e.message; });
+}
 function _fillDpPhotos(p){
   _dpPhotos.forEach(x => { if(x.blob) URL.revokeObjectURL(x.url); });
   _dpPhotos = (Array.isArray(p.photos) ? p.photos : []).map(path => ({ path }));
@@ -33612,6 +33713,14 @@ const _dpPhotosNew = () => _dpPhotos.some(x => x.blob);
 const _dpPhotosChanged = () => _dpPhotosNew() || _dpPhotosGone.length > 0;
 async function _dpPhotoSrc(path){
   const c = _dpPhotoUrl[path];
+  if(/^gd:/.test(path)){
+    if(c) return c.u;
+    if(!_gdValid()) return 'needs-google';
+    const blob = await (await _gdApi(`https://www.googleapis.com/drive/v3/files/${encodeURIComponent(path.slice(3))}?alt=media`)).blob();
+    const u = URL.createObjectURL(blob);
+    _dpPhotoUrl[path] = { u, t: Infinity };
+    return u;
+  }
   if(c && c.t > Date.now() - 50 * 60000) return c.u;
   const { data } = await sb.storage.from('setup-screenshots').createSignedUrl(path, 3600);
   if(data && data.signedUrl){ _dpPhotoUrl[path] = { u: data.signedUrl, t: Date.now() }; return data.signedUrl; }
@@ -33627,9 +33736,13 @@ function renderDpPhotos(){
       ${x.blob ? '<span class="dp-ph-new">not saved</span>' : ''}</div>`).join('')
     + `<label class="dp-ph-add"><input type="file" accept="image/*" multiple onchange="addDpPhotos(this)">
         <span class="dp-ph-plus">+</span><span>${n ? 'Add more' : 'Add photos'}</span></label>`;
+  // Mga nasa Drive pero walang Google token: isang "Show photos" na tap.
+  const needG = _dpPhotos.some(x => !x.blob && /^gd:/.test(x.path) && !_dpPhotoUrl[x.path]) && !_gdValid();
+  if(needG) el.insertAdjacentHTML('afterbegin', `<button type="button" class="dp-ph-google" onclick="dpShowDrivePhotos()">Show photos <span>(Google Drive)</span></button>`);
   el.querySelectorAll('img[data-path]').forEach(img => {
-    _dpPhotoSrc(img.dataset.path).then(u => { if(u) img.src = u; else img.closest('.dp-ph').classList.add('broken'); })
-      .catch(() => img.closest('.dp-ph').classList.add('broken'));
+    const tile = img.closest('.dp-ph');
+    _dpPhotoSrc(img.dataset.path).then(u => { if(u === 'needs-google') tile.classList.add('locked'); else if(u) img.src = u; else tile.classList.add('broken'); })
+      .catch(() => tile.classList.add('broken'));
   });
   const cnt = document.getElementById('dpPhotoCount');
   if(cnt) cnt.textContent = n ? `${n} photo${n === 1 ? '' : 's'}` : 'memories of the day';
@@ -33678,18 +33791,19 @@ async function _dpUploadPhotos(iso){
   const added = [];
   const fresh = _dpPhotos.filter(x => x.blob);
   if(!fresh.length) return { paths: _dpPhotos.map(x => x.path), added };
-  const { data: { user } } = await sb.auth.getUser();
   try{
+    const root = await _gdFolder(GD_ROOT);
+    const month = await _gdFolder(iso.slice(0, 7), root);
     for(const x of fresh){
       const ext = /png/.test(x.blob.type) ? 'png' : /webp/.test(x.blob.type) ? 'webp' : /hei[cf]/.test(x.blob.type) ? 'heic' : 'jpg';
-      const p = `${user.id}/memories/${iso}_${Date.now()}_${Math.random().toString(36).slice(2, 7)}.${ext}`;
-      const { error } = await sb.storage.from('setup-screenshots').upload(p, x.blob, { contentType: x.blob.type || 'image/jpeg' });
-      if(error) throw error;
+      const id = await _gdUpload(x.blob, `${iso}_${String(added.length + 1).padStart(2, '0')}_${Date.now().toString(36)}.${ext}`, month);
+      const p = 'gd:' + id;
       added.push(p);
       x.path = p;
+      _dpPhotoUrl[p] = { u: x.url, t: Infinity };   // ipakita agad, walang download
     }
   }catch(e){
-    if(added.length){ try{ await sb.storage.from('setup-screenshots').remove(added); }catch(_){} }
+    if(added.length){ await _dpDeletePaths(added); added.forEach(p => { delete _dpPhotoUrl[p]; }); }
     fresh.forEach(x => { delete x.path; });
     throw new Error('Photo upload failed: ' + (e.message || e));
   }

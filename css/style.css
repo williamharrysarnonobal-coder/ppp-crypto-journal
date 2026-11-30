@@ -5263,6 +5263,12 @@ body.mobile-mode #view-trade select.tp-inl,body.mobile-mode #view-trade input.tp
 .dp-ph-add:hover,.dp-ph-add:focus-within{border-color:var(--accent);color:var(--accent);}
 .dp-ph-add input{position:absolute;width:1px;height:1px;opacity:0;}
 .dp-ph-plus{font-size:24px;line-height:1;}
+.dp-ph.locked img{visibility:hidden;}
+.dp-ph.locked::after{content:'🔒';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:18px;opacity:.6;}
+.dp-ph-google{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:6px;height:42px;border-radius:10px;
+  border:1px solid var(--accent);background:color-mix(in srgb, var(--accent) 14%, var(--surface));color:var(--ink);font:600 13.5px var(--font-ui);cursor:pointer;}
+.dp-ph-google span{font-weight:400;color:var(--muted);}
+.dp-ph-google:focus-visible{outline:none;box-shadow:0 0 0 3px color-mix(in srgb, var(--accent) 28%, transparent);}
 .dp-phc{position:absolute;bottom:6px;left:8px;font-size:11px;line-height:1;color:var(--muted);}
 #dpMood{display:flex;align-items:center;flex-wrap:wrap;gap:6px;}
 /* Daily Plan: naka-lock ang After the session hanggang gabi */
