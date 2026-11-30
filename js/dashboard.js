@@ -33872,6 +33872,8 @@ function _feedTodayCard(days){
   const wroteToday = lastDiary === today;
   const gap = lastDiary ? Math.round((new Date(today + 'T00:00:00') - new Date(lastDiary + 'T00:00:00')) / 86400000) : null;
   const plannedToday = _feedDays().includes(today);
+  // Mula 5 PM, ang post ng ngayon na mismo ang may "Complete today": isang button lang.
+  if(plannedToday && !wroteToday && new Date().getHours() >= 17) return '';
   const msg = wroteToday ? 'You wrote today. Add a photo or a few more lines anytime.'
     : plannedToday ? 'Morning plan is in. Finish the day with a few lines in the Diary and a photo.'
     : gap === null ? 'Your first entry starts the story. One line and a photo is enough.'
@@ -33914,6 +33916,9 @@ function _feedPost(iso){
       <button type="button" class="feed-open" onclick="openDailyPlan('${iso}')">Open day</button>
     </header>
     ${chips.length ? `<div class="feed-chips">${chips.join('')}</div>` : ''}
+    ${iso === _dpIso(new Date()) && new Date().getHours() >= 17 && !_feedHasDiary(e) ? `<div class="feed-warn" role="status">
+        <span><b>Finish your day.</b> The diary for today is still empty: how did it go, what did you take or skip?</span>
+        <button type="button" class="ai-btn" onclick="openDailyPlan('${iso}', 'diary')">Complete today</button></div>` : ''}
     ${plan.concat(notes, extra).map(([ic, lab, txt]) => `<p class="feed-note">${lab ? `<span class="feed-note-k">${ic} ${lab}</span>` : ''}${escapeHtml(txt)}</p>`).join('')}
     ${photos.length ? `<div class="feed-photos n${Math.min(photos.length, 5)}">${photos.slice(0, 5).map((ph, i) =>
         `<button type="button" class="feed-ph" onclick="openFeedPhoto(this, ${i})" aria-label="Photo ${i + 1} of ${photos.length}"><img alt="" data-path="${escapeHtml(ph)}">${i === 4 && photos.length > 5 ? `<span class="feed-more">+${photos.length - 5}</span>` : ''}</button>`).join('')}</div>` : ''}

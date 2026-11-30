@@ -355,7 +355,10 @@ find/replace, try the LF form, then the CRLF form.
   a Diary entry or photos (owner 2026-11-30: the morning plan alone must
   show). The post shows "The plan" + "Key levels" text, "Felt X before
   trading", "Max N trades"; "No trades" is not shown for today. Today card:
-  "Today is started" + "Write the diary" once a plan exists.
+  "Today is started" + "Write the diary" once a plan exists. From 5 PM
+  (owner 2026-11-30), if today has no Diary yet, today's post shows a
+  "Finish your day" warning with "Complete today" (`openDailyPlan(iso,
+  'diary')`) and the Today card is hidden so there's one button.
   Feed "Write today" = `openDailyPlan(iso, 'diary')`: scrolls to the lock box
   if After is locked, else to the Diary card; after "I'm done trading" it
   scrolls to the Diary. Every open resets the popup scroll to the top (must

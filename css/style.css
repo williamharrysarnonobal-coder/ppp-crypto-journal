@@ -5298,6 +5298,11 @@ body.mobile-mode #view-trade select.tp-inl,body.mobile-mode #view-trade input.tp
 .feed-chip.warn{border-color:color-mix(in srgb, #d29922 55%, var(--rule));}
 .feed-chip.bad{border-color:color-mix(in srgb, var(--loss) 55%, var(--rule));}
 .feed-chip.muted{color:var(--muted);}
+.feed-warn{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;font-size:13px;line-height:1.45;color:var(--ink);
+  border:1px solid color-mix(in srgb, #d29922 60%, var(--rule));background:color-mix(in srgb, #d29922 12%, var(--surface));}
+.feed-warn span{flex:1;min-width:0;}
+.feed-warn .ai-btn{flex:none;}
+@media (max-width:640px){ .feed-warn{flex-direction:column;align-items:stretch;} }
 .feed-note{margin:0;font-size:14px;line-height:1.55;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;}
 .feed-note-k{display:block;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--muted);margin-bottom:2px;}
 .feed-photos{display:grid;gap:4px;border-radius:10px;overflow:hidden;}
