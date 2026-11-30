@@ -348,7 +348,11 @@ find/replace, try the LF form, then the CRLF form.
   followed the plan), Diary notes + went well / do better, photo grid:
   1/2/3/4 photos simple layouts; 5+ = Facebook collage like the owner's
   sample (2 big left, 3 right, "+N" on the 5th). Tapping any photo opens a
-  per-day gallery (`openFeedPhoto`, all photos, ‹ ›, swipe, ←/→/Esc). "Open day" opens the Daily Plan popup; saving/deleting there
+  per-day gallery (`openFeedPhoto`, all photos, ‹ ›, swipe, ←/→/Esc). Each
+  post has a share button (`shareFeedPost` → `sharePanel`, "Open day" left
+  out of the image). `openFeed` shows memory first then reloads the data.
+  A day with only the morning plan is NOT a post: it appears once the Diary
+  (After, unlocks 9 PM or "I'm done trading") or a photo is saved. "Open day" opens the Daily Plan popup; saving/deleting there
   re-renders the feed. Top "Today" card nudges writing (days since the last
   diary, Write today button) — owner wants motivation to journal again.
   10 posts per batch ("Show older days"). Drive photos without a token show
