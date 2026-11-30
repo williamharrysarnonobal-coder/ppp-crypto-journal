@@ -345,8 +345,10 @@ find/replace, try the LF form, then the CRLF form.
   gateable key `feed`): Facebook-like timeline, newest first. A post = a day
   with photos (`daily_plans.photos`) OR a Diary entry (`mood_entries`). Shows
   mood + "N days ago", chips (Readiness, bias, that day's trades W/L/P&L,
-  followed the plan), Diary notes + went well / do better, photo grid (max 4,
-  "+N"). "Open day" opens the Daily Plan popup; saving/deleting there
+  followed the plan), Diary notes + went well / do better, photo grid:
+  1/2/3/4 photos simple layouts; 5+ = Facebook collage like the owner's
+  sample (2 big left, 3 right, "+N" on the 5th). Tapping any photo opens a
+  per-day gallery (`openFeedPhoto`, all photos, ‹ ›, swipe, ←/→/Esc). "Open day" opens the Daily Plan popup; saving/deleting there
   re-renders the feed. Top "Today" card nudges writing (days since the last
   diary, Write today button) — owner wants motivation to journal again.
   10 posts per batch ("Show older days"). Drive photos without a token show

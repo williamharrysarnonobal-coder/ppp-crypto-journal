@@ -33884,8 +33884,8 @@ function _feedPost(iso){
     </header>
     ${chips.length ? `<div class="feed-chips">${chips.join('')}</div>` : ''}
     ${notes.concat(extra).map(([ic, lab, txt]) => `<p class="feed-note">${lab ? `<span class="feed-note-k">${ic} ${lab}</span>` : ''}${escapeHtml(txt)}</p>`).join('')}
-    ${photos.length ? `<div class="feed-photos n${Math.min(photos.length, 4)}">${photos.slice(0, 4).map((ph, i) =>
-        `<button type="button" class="feed-ph" onclick="openFeedPhoto(this)" aria-label="Photo ${i + 1}"><img alt="" data-path="${escapeHtml(ph)}">${i === 3 && photos.length > 4 ? `<span class="feed-more">+${photos.length - 4}</span>` : ''}</button>`).join('')}</div>` : ''}
+    ${photos.length ? `<div class="feed-photos n${Math.min(photos.length, 5)}">${photos.slice(0, 5).map((ph, i) =>
+        `<button type="button" class="feed-ph" onclick="openFeedPhoto(this, ${i})" aria-label="Photo ${i + 1} of ${photos.length}"><img alt="" data-path="${escapeHtml(ph)}">${i === 4 && photos.length > 5 ? `<span class="feed-more">+${photos.length - 5}</span>` : ''}</button>`).join('')}</div>` : ''}
   </article>`;
 }
 function renderFeed(){
@@ -33906,10 +33906,48 @@ function renderFeed(){
 }
 // Mula sa tap: tawag agad sa Google (naka-preload na ang GIS sa openFeed).
 function feedShowDrivePhotos(){ _gdToken().then(renderFeed).catch(e => showToast(e.message)); }
-function openFeedPhoto(btn){
-  const img = btn.querySelector('img');
-  if(img && img.src) openLightbox(img.src); else if(btn.classList.contains('locked')) feedShowDrivePhotos();
+/* GALLERY ng isang araw: lahat ng photo (hindi lang ang 5 sa post), ‹ ›,
+   swipe, at ←/→/Esc. Ang +N ay bumubukas dito sa ika-5 na photo. */
+let _fgList = [], _fgAt = 0;
+function openFeedPhoto(btn, i){
+  if(btn.classList.contains('locked')){ feedShowDrivePhotos(); return; }
+  const iso = btn.closest('.feed-post').dataset.iso;
+  _fgList = ((DAILY_PLANS.find(x => x.plan_date === iso) || {}).photos || []).slice();
+  if(!_fgList.length) return;
+  let el = document.getElementById('feedGallery');
+  if(!el){
+    el = document.createElement('div');
+    el.id = 'feedGallery'; el.className = 'feed-gal'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.tabIndex = -1;
+    el.innerHTML = `<button type="button" class="feed-gal-x" aria-label="Close" onclick="closeFeedGallery()">✕</button>
+      <span class="feed-gal-n" id="feedGalN"></span>
+      <button type="button" class="feed-gal-nav prev" aria-label="Previous photo" onclick="feedGalStep(-1)">‹</button>
+      <img id="feedGalImg" alt="">
+      <button type="button" class="feed-gal-nav next" aria-label="Next photo" onclick="feedGalStep(1)">›</button>`;
+    el.addEventListener('click', e => { if(e.target === el) closeFeedGallery(); });
+    let x0 = null;
+    el.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+    el.addEventListener('touchend', e => { if(x0 === null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if(Math.abs(dx) > 40) feedGalStep(dx < 0 ? 1 : -1); });
+    el.addEventListener('keydown', e => { if(e.key === 'Escape') closeFeedGallery(); else if(e.key === 'ArrowRight') feedGalStep(1); else if(e.key === 'ArrowLeft') feedGalStep(-1); });
+    document.body.appendChild(el);
+  }
+  el.classList.add('open');
+  _fgAt = i || 0;
+  _feedGalShow();
+  setTimeout(() => el.focus({ preventScroll: true }), 20);
 }
+function _feedGalShow(){
+  const img = document.getElementById('feedGalImg'), path = _fgList[_fgAt];
+  document.getElementById('feedGalN').textContent = `${_fgAt + 1} / ${_fgList.length}`;
+  document.querySelectorAll('#feedGallery .feed-gal-nav').forEach(b => { b.hidden = _fgList.length < 2; });
+  img.removeAttribute('src');
+  const want = _fgAt;
+  _dpPhotoSrc(path).then(u => { if(want !== _fgAt) return; if(u && u !== 'needs-google') img.src = u; })
+    .catch(() => {});
+  // Ihanda ang susunod para mabilis ang swipe.
+  const nx = _fgList[(_fgAt + 1) % _fgList.length]; if(nx && nx !== path) _dpPhotoSrc(nx).catch(() => {});
+}
+function feedGalStep(d){ if(_fgList.length < 2) return; _fgAt = (_fgAt + d + _fgList.length) % _fgList.length; _feedGalShow(); }
+function closeFeedGallery(){ const el = document.getElementById('feedGallery'); if(el) el.classList.remove('open'); }
 
 // Ang ✕ at ang pindot sa labas: nagtatanong muna kapag may larawang hindi pa na-save.
 async function closeDailyPlanAsk(){
