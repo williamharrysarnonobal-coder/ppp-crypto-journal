@@ -36541,10 +36541,13 @@ async function sharePanel(panel, h){
     const pageBg = solid(document.body) || solid(document.documentElement) || '#12141C';
     const shot = await window.htmlToImage.toCanvas(panel, {
       // Hindi bababa sa ~1200px ang lapad ng larawan, kahit makitid ang box.
-      pixelRatio: Math.max(2, Math.min(4, 1200 / Math.max(1, panel.getBoundingClientRect().width))), cacheBust: true,
+      // Feed photos are blob: URLs; a cache-bust ?t= on those breaks them.
+      pixelRatio: Math.max(2, Math.min(4, 1200 / Math.max(1, panel.getBoundingClientRect().width))), cacheBust: !panel.matches('.feed-post'),
       backgroundColor: css.backgroundColor && css.backgroundColor !== 'rgba(0, 0, 0, 0)' ? css.backgroundColor : pageBg,
       // Budget: the Easy Add / + Add buttons and the filter row aren't part of the picture.
-      filter: n => !(n.classList && (n.classList.contains('panel-share') || n.classList.contains('dash-gear') || n.classList.contains('bud-actions') || n.classList.contains('bud-filters') || n.classList.contains('bud-limit-acts') || n.classList.contains('bud-limit-set') || n.classList.contains('feed-open')))
+      // An <img> that never loaded (Feed photo waiting for Google) failed the
+      // whole picture with "[object Event]": leave it out, the tile stays.
+      filter: n => !(n.tagName === 'IMG' && !(n.complete && n.naturalWidth)) && !(n.classList && (n.classList.contains('panel-share') || n.classList.contains('dash-gear') || n.classList.contains('bud-actions') || n.classList.contains('bud-filters') || n.classList.contains('bud-limit-acts') || n.classList.contains('bud-limit-set') || n.classList.contains('feed-open')))
     }).finally(() => { if(narrowed){ panel.style.width = oldWidth; panel.style.maxWidth = oldMax; } });
     const pad = 48, foot = 84;
     // Ang mababang box (hal. Discipline) ay hindi nagiging manipis na guhit:
@@ -36567,7 +36570,7 @@ async function sharePanel(panel, h){
     st.hidden = true; cv.style.visibility = '';
   }catch(e){
     console.error('panel share', e);
-    st.textContent = "Couldn't make the image: " + (e && e.message || e);
+    st.textContent = "Couldn't make the image: " + (e && e.message || (e && e.type === 'error' ? 'a picture inside did not load. Try again.' : e));
   }
 }
 function closePanelShare(){ document.getElementById('panelShareModal').classList.remove('open'); }

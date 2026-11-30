@@ -659,6 +659,14 @@ find/replace, try the LF form, then the CRLF form.
   only while unlocked — Settings → PIN lock "Set up Face ID" (PIN first), a
   one-time offer after a PIN unlock (`tanaydana-faceid-offered`), or Show
   Balances. "Turn off Face ID" removes the key for this phone.
+- **Unlock = hard refresh** (owner 2026-11-30, `_pinHardRefresh`): a right PIN
+  or Face ID re-fetches the page HTML with `cache:'reload'` then reloads (like
+  Ctrl+Shift+R), so the newest build loads. The unlock time is saved first, so
+  the reload does not lock again. Skipped (plain unlock) when any
+  `.modal-overlay.open` (unsaved typing) and once for the Face ID offer.
+- **Share image and `<img>`** (2026-11-30): `sharePanel` leaves out any `<img>`
+  that has not loaded (a locked Feed photo made html-to-image fail with
+  "[object Event]"), and turns off cacheBust for `.feed-post` (blob: URLs).
 - **Page speed** (2026-11-26): jsPDF is no longer a blocking `<script>` in
   `<head>`; `_loadJsPdf()` / `_withJsPdf()` fetch it when a PDF is made
   (`downloadSalaryPDF`, `downloadReportPDF`). Measured domInteractive at 4×

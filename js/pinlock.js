@@ -178,7 +178,7 @@ async function _pinSubmit(){
       if(_pinEntry.length < 4) return;
       if(await _pinCheck(_pinEntry)){
         const wasUnlock = _pinMode === 'unlock';
-        if(wasUnlock){ _pinLocked = false; _pinLastWrite = 0; _pinTouch(); }
+        if(wasUnlock){ _pinLocked = false; _pinLastWrite = 0; _pinTouch(); if(_pinHardRefresh()) return; }
         _pinClose(true);
         if(wasUnlock) _bioOfferAfterPin();
         return;
@@ -202,6 +202,22 @@ async function _pinSubmit(){
       if(typeof showToast === 'function') showToast('PIN lock is on');
     }
   }finally{ _pinBusy = false; }
+}
+/* Unlock = hard refresh (owner, 2026-11-30): like Ctrl+Shift+R, so the newest
+   build loads after every unlock. The HTML is re-fetched past the cache, then
+   the page reloads; the JS/CSS follow because their ?v= comes from that HTML.
+   The unlock time is already saved, so the reload does not lock again.
+   Skipped (normal unlock) when a modal is open — typed text would be lost —
+   and once for the one-time Face ID offer. */
+function _pinHardRefresh(){
+  if(document.querySelector('.modal-overlay.open')) return false;
+  if(_bioUsable() && !_bioHas()){ try{ if(!localStorage.getItem(BIO_OFFER_LS)) return false; }catch(e){} }
+  const hint = document.getElementById('pinLockHint');
+  if(hint) hint.textContent = 'Refreshing…';
+  const go = () => location.reload();
+  try{ fetch(location.href, { cache: 'reload', credentials: 'same-origin' }).then(go, go); }catch(e){ go(); }
+  setTimeout(go, 4000);
+  return true;
 }
 function _pinForgot(){
   try{ localStorage.setItem(PIN_RESET_LS, '1'); }catch(e){}
@@ -329,7 +345,7 @@ function pinUnlockFaceId(){
   if(_pinBusy || _pinMode !== 'unlock') return;
   // Straight from the tap, no await before it.
   _bioVerify(true).then(ok => {
-    if(ok && _pinMode === 'unlock' && _pinLocked){ _pinLocked = false; _pinLastWrite = 0; _pinTouch(); _pinClose(true); }
+    if(ok && _pinMode === 'unlock' && _pinLocked){ _pinLocked = false; _pinLastWrite = 0; _pinTouch(); if(!_pinHardRefresh()) _pinClose(true); }
     else document.getElementById('pinLockHint').textContent = 'Face ID didn’t work. Enter your PIN.';
   }).catch(() => { document.getElementById('pinLockHint').textContent = 'Face ID cancelled. Enter your PIN.'; });
 }
