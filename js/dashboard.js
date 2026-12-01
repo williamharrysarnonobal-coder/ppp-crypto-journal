@@ -1341,7 +1341,8 @@ function renderAdminPerformance(){
       return;
     }
 
-    const name = u => u.display_name || u.username || u.email || u.user_id.slice(0, 8);
+    // A user row without user_id (approved but never signed in) crashed the whole table.
+    const name = u => u.display_name || u.username || u.email || String(u.user_id || 'Unknown').slice(0, 8);
     const pct = (v, d) => v === null || v === undefined ? '—' : v.toFixed(d ?? 0) + '%';
     body.innerHTML = rows.map(({ u, s }) => {
       if(!s.n) return `<tr class="adm-quiet">
@@ -2215,6 +2216,12 @@ function _dayKeyLocal(d){
 function fmtMoney(n){
   const sign = n < 0 ? "-" : "+";
   return sign + "$" + Math.abs(n).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+}
+// Dollar amount with the minus in front: "−$1,209.11", never "$-1,209.11".
+function _usd(n, opts){
+  const v = Number(n);
+  if(!Number.isFinite(v)) return '—';
+  return (v < 0 ? '−' : '') + '$' + Math.abs(v).toLocaleString(undefined, opts || { maximumFractionDigits: 2 });
 }
 function fmtNum(n, d=2){
   if(n === null || isNaN(n)) return "—";
@@ -10083,7 +10090,8 @@ async function fetchFxRates(manual){
 function _salMoney(n, cur){
   if(n == null || !Number.isFinite(n)) return '—';
   const symbols = { USD: '$', AED: 'AED ', PHP: '₱' };
-  return (symbols[cur] || '') + n.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  // Minus before the symbol: "−$1,209.11", not "$-1,209.11" (sweep 2026-12-01).
+  return (n < 0 ? '−' : '') + (symbols[cur] || '') + Math.abs(n).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 }
 
 // Every money figure on this page shows all three currencies: USD as the
@@ -10476,7 +10484,7 @@ function downloadSalaryPDF(){
   const ACCENT = [214,158,46], INK = [28,32,39], MUTED = [107,113,120],
         WIN = [22,163,74], LOSS = [229,62,62], RULE = [226,221,209], TINT = [247,240,220];
 
-  const money = n => '$' + n.toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+  const money = n => _usd(n, {minimumFractionDigits:2,maximumFractionDigits:2});
   const alt = n => 'AED ' + (n*aed).toLocaleString(undefined,{maximumFractionDigits:0}) +
                    '  /  PHP ' + (n*php).toLocaleString(undefined,{maximumFractionDigits:0});
 
@@ -27453,7 +27461,7 @@ function openAccountDetail(id){
     : '';
 
   document.getElementById('accDetailDailyProfit').textContent = s.dailyProfitTarget > 0
-    ? `$${s.dailyProfitUsed.toLocaleString(undefined,{maximumFractionDigits:2})} / $${s.dailyProfitTarget.toLocaleString(undefined,{maximumFractionDigits:2})}`
+    ? `${_usd(s.dailyProfitUsed)} / $${s.dailyProfitTarget.toLocaleString(undefined,{maximumFractionDigits:2})}`
     : '—';
 
   clearInterval(accDetailCountdownTimer);
@@ -27472,7 +27480,7 @@ function openAccountDetail(id){
   }
 
   const phaseTarget = phaseTargetFor(a.phase, s.accountSize, a);
-  const earnStr = `$${s.totalEarn.toLocaleString(undefined,{maximumFractionDigits:2})}`;
+  const earnStr = _usd(s.totalEarn);
   document.getElementById('accDetailEarn').textContent = (phaseTarget !== null)
     ? `${earnStr} / $${phaseTarget.toLocaleString(undefined,{maximumFractionDigits:2})}`
     : earnStr;
@@ -27543,7 +27551,7 @@ function phaseStepTooltip(acc, s, stageIdx, i, label){
   if(i < stageIdx) return `${targetStr} / ${targetStr} — target reached`;
   if(i === stageIdx){
     const achieved = Math.max(0, s.totalEarn || 0);
-    return `$${achieved.toLocaleString(undefined,{maximumFractionDigits:2})} / ${targetStr}`;
+    return `${_usd(achieved)} / ${targetStr}`;
   }
   return `Target: ${targetStr}`;
 }
@@ -27668,7 +27676,7 @@ function _accountLossSize(a){
     : (a.current_balance != null ? Number(a.current_balance) : null);
   const riskPct = a.risk_per_trade_pct != null ? Number(a.risk_per_trade_pct)
     : (PROFILE_DATA?.risk_per_trade != null ? Number(PROFILE_DATA.risk_per_trade) : 0.3);
-  const fmt = v => '$' + v.toLocaleString(undefined,{maximumFractionDigits:2});
+  const fmt = v => _usd(v);
   const avg = arr => arr.length ? Math.abs(arr.reduce((s, t) => s + netPnl(t), 0) / arr.length) : 0;
 
   const mine = ALL_TRADES.filter(t => t.account === a.account_name && _isLoss(t));

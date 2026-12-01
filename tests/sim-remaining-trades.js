@@ -20,7 +20,7 @@ const ok = (l, c, x) => { if (!c) fail++;
 
 const make = (ALL_TRADES, PROFILE_DATA) => new Function('ALL_TRADES', 'PROFILE_DATA',
   'const netPnl = t => t.pnl; const _isLoss = t => t.pnl < 0;\n' +
-  fnBlock('_accountLossSize') + '\nreturn _accountLossSize;')(ALL_TRADES, PROFILE_DATA);
+  fnBlock('_usd') + '\n' + fnBlock('_accountLossSize') + '\nreturn _accountLossSize;')(ALL_TRADES, PROFILE_DATA);
 
 // Ibang account: 5K na may maraming ~$93 na talo.
 const others = Array.from({length: 20}, () => ({ account: '5K', pnl: -93 }));

@@ -689,6 +689,16 @@ find/replace, try the LF form, then the CRLF form.
   list, so `_fcRefresh` updates every copy and edit Save reads `_fcEditVal`
   (what was typed), not the first textarea. Oldest Diary is 2026-07-10, so the
   first memory appears 2027-07-10.
+- **Full-app sweep** (2026-12-01): headless sweep of all 26 views at 390 and
+  1366 (NaN/undefined/Infinity/[object/"$-" text, horizontal overflow, broken
+  images, JS errors), every visible button clicked (558) plus every button
+  inside the popups they open (37 popups, 128 buttons), and overlapping/cut
+  text. Found + fixed: Salary showed "$-1,209.11" (`_salMoney` now "−$"),
+  Admin → Performance crashed on a user row with no user_id. New `_usd(n)`
+  helper (minus before $) used where a dollar figure can go negative (prop
+  earnings/achieved/daily profit, salary PDF, account fmt). Known noise, not a
+  bug: html-to-image logs "cssRules"/"Error while reading CSS rules" for the
+  cross-origin Google Fonts sheet on every Share.
 - **Tap to speak, every mic** (owner 2026-12-01, "parang sa Claude"): no more
   hold. All 18 `.mic-bar` buttons use `onclick="voiceTap(id, mode, this)"`
   (tap = voiceHoldStart, tap again = voiceHoldEnd, auto-stop 2 min, a tap on
