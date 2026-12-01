@@ -33855,7 +33855,7 @@ async function openFeed(){
    comment). Enter = Post, Shift+Enter = bagong linya. Nasa share image ang
    mga comment pero hindi ang "Write a comment" box. Ang tinatype ay naiiwan
    (_fcDraft) kahit mag-render ulit ang Feed. */
-let FEED_COMMENTS = [], _fcMissing = false, _fcEditing = null;
+let FEED_COMMENTS = [], _fcMissing = false, _fcEditing = null, _fcEditVal = null;
 const _fcDraft = {};
 const _fcHeaders = extra => Object.assign({ apikey: SUPABASE_KEY, Authorization: `Bearer ${USER_ACCESS_TOKEN}`, 'Content-Type': 'application/json' }, extra || {});
 async function loadFeedComments(){
@@ -33875,7 +33875,7 @@ function _feedCmtsHtml(iso){
   const list = FEED_COMMENTS.filter(c => c.day === iso);
   const items = list.map(c => _fcEditing === c.id
     ? `<div class="feed-cmt editing" data-id="${c.id}">
-        <textarea class="feed-cmt-input" maxlength="2000" rows="2" aria-label="Edit comment" onkeydown="_fcKey(event, '${iso}', ${c.id})" oninput="_fcGrow(this)">${escapeHtml(c.body)}</textarea>
+        <textarea class="feed-cmt-input" maxlength="2000" rows="2" aria-label="Edit comment" onkeydown="_fcKey(event, '${iso}', ${c.id})" oninput="_fcEditVal = this.value; _fcGrow(this)">${escapeHtml(c.body)}</textarea>
         <div class="feed-cmt-acts"><button type="button" onclick="feedCommentSave(${c.id})">Save</button><button type="button" onclick="_fcEditing = null; _fcRefresh('${iso}')">Cancel</button></div></div>`
     : `<div class="feed-cmt" data-id="${c.id}"><p class="feed-cmt-body">${escapeHtml(c.body)}</p>
         <div class="feed-cmt-meta"><span>${_fcWhen(c)}</span><span class="feed-cmt-acts"><button type="button" onclick="feedCommentEdit(${c.id})">Edit</button><button type="button" onclick="feedCommentDelete(${c.id})">Delete</button></span></div></div>`).join('');
@@ -33887,13 +33887,16 @@ function _feedCmtsHtml(iso){
   return `<section class="feed-cmts" data-iso="${iso}">${list.length ? `<div class="feed-cmt-count">${list.length} comment${list.length === 1 ? '' : 's'}</div>` : ''}${items}${form}</section>`;
 }
 function _fcGrow(t){ t.style.height = 'auto'; t.style.height = Math.min(t.scrollHeight, 220) + 'px'; }
+// Puwedeng dalawa ang kopya ng isang araw (Memories sa itaas + sa listahan):
+// pareho silang ina-update; ang focus ay sa kopyang ginagamit ngayon.
 function _fcRefresh(iso, focusSel){
-  const box = document.querySelector(`.feed-cmts[data-iso="${iso}"]`);
-  if(!box) return;
-  box.outerHTML = _feedCmtsHtml(iso);
-  const nb = document.querySelector(`.feed-cmts[data-iso="${iso}"]`);
-  nb.querySelectorAll('textarea').forEach(_fcGrow);
-  const f = focusSel && nb.querySelector(focusSel);
+  const boxes = [...document.querySelectorAll(`.feed-cmts[data-iso="${iso}"]`)];
+  if(!boxes.length) return;
+  const act = document.activeElement, at = Math.max(0, boxes.findIndex(b => b.contains(act)));
+  boxes.forEach(b => { b.outerHTML = _feedCmtsHtml(iso); });
+  const nbs = [...document.querySelectorAll(`.feed-cmts[data-iso="${iso}"]`)];
+  nbs.forEach(nb => nb.querySelectorAll('textarea').forEach(t => { if(t.value) _fcGrow(t); }));
+  const f = focusSel && nbs[at] && nbs[at].querySelector(focusSel);
   if(f){ f.focus({ preventScroll: true }); f.setSelectionRange(f.value.length, f.value.length); }
 }
 function _fcKey(e, iso, id){
@@ -33917,14 +33920,14 @@ async function feedCommentPost(iso){
 function feedCommentEdit(id){
   const c = FEED_COMMENTS.find(x => x.id === id); if(!c) return;
   const prev = _fcEditing && FEED_COMMENTS.find(x => x.id === _fcEditing);
-  _fcEditing = id;
+  _fcEditing = id; _fcEditVal = c.body;
   if(prev && prev.day !== c.day) _fcRefresh(prev.day);
   _fcRefresh(c.day, '.feed-cmt.editing textarea');
 }
 async function feedCommentSave(id){
   const c = FEED_COMMENTS.find(x => x.id === id); if(!c || _fcBusy) return;
-  const ta = document.querySelector(`.feed-cmt.editing[data-id="${id}"] textarea`);
-  const body = ta ? ta.value.trim() : '';
+  // Ang itinype (oninput), hindi ang unang textarea: puwedeng dalawa ang kopya.
+  const body = String(_fcEditVal == null ? c.body : _fcEditVal).trim();
   if(!body){ feedCommentDelete(id); return; }
   if(body === c.body){ _fcEditing = null; _fcRefresh(c.day); return; }
   _fcBusy = true;
@@ -34025,14 +34028,34 @@ function _feedPost(iso){
     ${_feedCmtsHtml(iso)}
   </article>`;
 }
+/* MEMORIES (owner 2026-11-30): parang "On this day" ng Facebook. Ang mga araw
+   na kapareho ng buwan-at-araw ngayon sa mga nakaraang taon ay nasa itaas ng
+   Feed ("1 year ago today"), buong post kaya puwedeng i-comment. Feb 29: sa
+   taong hindi leap, lumalabas sa Feb 28. Walang memory = walang section. */
+function _feedMemories(days){
+  const now = new Date(), today = _dpIso(now), md = today.slice(5), y = now.getFullYear();
+  const leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+  return days.filter(iso => iso < today && (iso.slice(5) === md || (md === '02-28' && !leap && iso.slice(5) === '02-29')));
+}
+function _feedMemoriesHtml(mem){
+  if(!mem.length) return '';
+  const y = new Date().getFullYear();
+  return `<section class="feed-mem" aria-label="Memories on this day">
+    <div class="feed-mem-head"><b>On this day</b><span>${mem.length === 1 ? 'A memory' : mem.length + ' memories'} from past years</span></div>
+    ${mem.map(iso => { const n = y - Number(iso.slice(0, 4));
+      return `<div class="feed-mem-item"><div class="feed-mem-ago">${n} year${n === 1 ? '' : 's'} ago today</div>${_feedPost(iso)}</div>`; }).join('')}
+  </section>`;
+}
 function renderFeed(){
   const el = document.getElementById('feedList');
   if(!el) return;
   const days = _feedDays();
   const shown = days.slice(0, _feedShown);
-  const needG = !_gdValid() && shown.some(iso => ((DAILY_PLANS.find(x => x.plan_date === iso) || {}).photos || []).some(p => /^gd:/.test(p) && !_dpPhotoUrl[p]));
+  const mem = _feedMemories(days);
+  const needG = !_gdValid() && shown.concat(mem).some(iso => ((DAILY_PLANS.find(x => x.plan_date === iso) || {}).photos || []).some(p => /^gd:/.test(p) && !_dpPhotoUrl[p]));
   el.innerHTML = _feedTodayCard(days)
     + (needG ? `<button type="button" class="dp-ph-google feed-google" onclick="feedShowDrivePhotos()">Show photos <span>(Google Drive)</span></button>` : '')
+    + _feedMemoriesHtml(mem)
     + (days.length ? shown.map(_feedPost).join('') : `<div class="feed-empty">Nothing here yet. Days with a diary entry or photos show up here, newest first.</div>`)
     + (days.length > shown.length ? `<button type="button" class="drawer-secondary-btn feed-loadmore" onclick="_feedShown += FEED_PAGE; renderFeed();">Show older days (${days.length - shown.length} more)</button>` : '');
   el.querySelectorAll('.feed-cmt-input').forEach(t => { if(t.value) _fcGrow(t); });

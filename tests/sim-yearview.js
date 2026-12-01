@@ -534,12 +534,20 @@ console.log('   hover: ' + st[2].replace(/\n/g, ' | '));
    Ang bar na ito ay may sariling kopya ng lohika ng kulay hanggang ngayon —
    tatlong tono lang ang alam nito habang lima na ang tatlong iba. Ang paggamit
    ng mismong _goalTone ang nagpabago nito, at tama ang pagbabago. */
-check('kasalukuyang taon -> berde-ginto, hindi pula', st[1], 'close');
-check('sinasabi ng hover ang bilang ng buwan',
-  new RegExp(elapsed + ' month').test(st[2]), true);
-check('at ang bilis ay 100%', /finishes at 100%/.test(st[2]), true);
-check('pero ang bar ay ang totoong bahagi ng taon',
-  stripPct(h), Math.round(elapsed / 12 * 100) + '%');
+// Disyembre: 12/12 na ang buwan, kaya ang perpektong takbo ay naabot na ang
+// taon — "hit" at walang pill (tama iyon; ang dating test ay pumapalya lang
+// tuwing Disyembre).
+if(elapsed === 12){
+  check('Disyembre, perpektong takbo -> naabot (hit)', st[1], 'hit');
+  check('Disyembre -> walang pill', stripPct(h), '(wala)');
+}else{
+  check('kasalukuyang taon -> berde-ginto, hindi pula', st[1], 'close');
+  check('sinasabi ng hover ang bilang ng buwan',
+    new RegExp(elapsed + ' month').test(st[2]), true);
+  check('at ang bilis ay 100%', /finishes at 100%/.test(st[2]), true);
+  check('pero ang bar ay ang totoong bahagi ng taon',
+    stripPct(h), Math.round(elapsed / 12 * 100) + '%');
+}
 
 console.log('\n   Walang naka-set na sahod:');
 els.accountFilter.value = 'all'; OUT = '';

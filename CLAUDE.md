@@ -673,6 +673,13 @@ find/replace, try the LF form, then the CRLF form.
   updated_at > created_at. Typed text survives a re-render (`_fcDraft`).
   Missing table → note to run the SQL (also in DB_CHECKS). Share image keeps
   the comments but not the box or Edit/Delete.
+- **Feed Memories / "On this day"** (owner 2026-11-30, `_feedMemories`,
+  `_feedMemoriesHtml`): past-year Feed days with today's month-day show at the
+  top ("1 year ago today"), full post so comments work there too. Feb 29 shows
+  on Feb 28 in non-leap years. None → no section. The day also stays in the
+  list, so `_fcRefresh` updates every copy and edit Save reads `_fcEditVal`
+  (what was typed), not the first textarea. Oldest Diary is 2026-07-10, so the
+  first memory appears 2027-07-10.
 - **Share image and `<img>`** (2026-11-30): `sharePanel` leaves out any `<img>`
   that has not loaded (a locked Feed photo made html-to-image fail with
   "[object Event]"), and turns off cacheBust for `.feed-post` (blob: URLs).
