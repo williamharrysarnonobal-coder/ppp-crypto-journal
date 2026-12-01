@@ -689,6 +689,14 @@ find/replace, try the LF form, then the CRLF form.
   list, so `_fcRefresh` updates every copy and edit Save reads `_fcEditVal`
   (what was typed), not the first textarea. Oldest Diary is 2026-07-10, so the
   first memory appears 2027-07-10.
+- **Tap to speak, every mic** (owner 2026-12-01, "parang sa Claude"): no more
+  hold. All 18 `.mic-bar` buttons use `onclick="voiceTap(id, mode, this)"`
+  (tap = voiceHoldStart, tap again = voiceHoldEnd, auto-stop 2 min, a tap on
+  another mic stops the live one). Labels "Tap to speak" / "Listening… tap to
+  stop" / "Transcribing…". While live the mic svg hides and a ■ square shows
+  (`.mic-live::before`, `#arbabMic.on::before`) for the bars, the small icons
+  and ARBAB. Price mics (SpeechRecognition) stop by themselves after one
+  utterance and reset `_voiceHolding` in onend. touch-action is manipulation.
 - **Comment mic** (owner 2026-12-01, `feedCommentMic`): mic icon beside Post in
   every Feed comment box. TAP to start, TAP again to stop (auto-stop 2 min);
   same recorder + `/api/transcribe` (Groq Whisper, language tl) as Hold to

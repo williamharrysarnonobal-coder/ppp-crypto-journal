@@ -22461,10 +22461,12 @@ function _startPriceSpeech(targetId, btn){
     rec.onresult = null;
     if(_speechRec === rec) _speechRec = null;
     btn.classList.remove('mic-live');
+    // A price stops by itself after one utterance: the next tap starts again.
+    btn._voiceHolding = false;
 
     const heard = transcript.replace(/\s+/g, ' ').trim();
     if(!heard){
-      if(!erred) showToast("Didn't catch anything — hold the mic while you speak.");
+      if(!erred) showToast("Didn't catch anything. Tap the mic, say the price, then tap again.");
       return;
     }
     const num = _parseSpokenNumber(heard);
@@ -22509,7 +22511,23 @@ function _voiceMimeType(){
   return '';
 }
 
-// Hold to record, release to transcribe.
+/* TAP to speak (owner 2026-12-01, "parang sa Claude"): tap = start, the mic
+   icon turns into a ■ square (CSS on .mic-live); tap again = stop and the
+   text goes in; the mic icon comes back. Same recorder + Groq Whisper as
+   before (voiceHoldStart/End are the start/stop). Auto-stop after 2 min. A
+   tap on another mic while one is recording stops the first one. */
+let _voiceTapTimer = null;
+function voiceTap(targetId, mode, btn){
+  if(btn.classList.contains('mic-working')) return;
+  if(btn._voiceHolding){ clearTimeout(_voiceTapTimer); voiceHoldEnd(null, btn); return; }
+  const other = _voiceBtn && _voiceBtn !== btn && _voiceBtn._voiceHolding ? _voiceBtn : null;
+  if(other){ clearTimeout(_voiceTapTimer); voiceHoldEnd(null, other); return; }
+  voiceHoldStart(null, targetId, mode, btn);
+  clearTimeout(_voiceTapTimer);
+  _voiceTapTimer = setTimeout(() => { if(btn._voiceHolding) voiceHoldEnd(null, btn); }, 120000);
+}
+
+// Start recording (tap) / stop and transcribe (second tap).
 async function voiceHoldStart(ev, targetId, mode, btn){
   // Stops the press turning into a text selection, a long-press menu, or a
   // scroll on a phone.
@@ -22616,7 +22634,7 @@ async function _voiceFinish(mime){
   // A tap rather than a hold. Sending this would cost a request and return
   // nothing, or worse, return a hallucinated word from a fragment of noise.
   if(blob.size < 1200){
-    showToast('Too short — hold the mic while you speak.');
+    showToast('Too short. Tap the mic, speak, then tap again to stop.');
     return;
   }
 
@@ -33915,7 +33933,7 @@ function _feedCmtsHtml(iso){
     ? `<p class="feed-cmt-need">Comments need a one-time database update: run <b>supabase_feed_comments.sql</b> in Supabase.</p>`
     : `<div class="feed-cmt-form"><textarea class="feed-cmt-input" maxlength="2000" rows="1" placeholder="Write a comment…" aria-label="Write a comment"
         onkeydown="_fcKey(event, '${iso}')" oninput="_fcDraft['${iso}'] = this.value; _fcGrow(this)">${escapeHtml(_fcDraft[iso] || '')}</textarea>
-        <button type="button" class="mic-btn feed-cmt-mic" title="Tap to speak (Tagalog or English), tap again to stop" aria-label="Speak a comment" onclick="feedCommentMic(this)">${micIconSVG()}</button>
+        <button type="button" class="mic-btn feed-cmt-mic" title="Tap to speak, tap again to stop" aria-label="Speak a comment" onclick="feedCommentMic(this)">${micIconSVG()}</button>
         <button type="button" class="feed-cmt-send" onclick="feedCommentPost('${iso}')" aria-label="Post comment">Post</button></div>`;
   return `<section class="feed-cmts" data-iso="${iso}">${list.length ? `<div class="feed-cmt-count">${list.length} comment${list.length === 1 ? '' : 's'}</div>` : ''}${items}${form}</section>`;
 }

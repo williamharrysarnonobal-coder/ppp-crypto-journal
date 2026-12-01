@@ -2427,8 +2427,17 @@ table.breakdown tbody tr{cursor:pointer;}
   .mic-bar.mic-live .mic-bar-idle, .mic-bar.mic-working .mic-bar-idle{display:none;}
   .mic-bar.mic-live .mic-bar-live{display:inline;}
   .mic-bar.mic-working .mic-bar-busy{display:inline;}
-  .mic-bar.mic-live svg{animation:mic-pulse 1.1s ease-in-out infinite;}
   .mic-bar.mic-working svg{animation:mic-working 0.9s linear infinite;}
+  /* TAP to speak (owner 2026-12-01, like Claude): while recording the mic
+     icon becomes a ■ stop square; tap again and the mic comes back. One rule
+     for every mic: the bars, the small icons (comments), and ARBAB. */
+  .mic-btn.mic-live svg, .mic-bar.mic-live svg, #arbabMic.on svg{display:none;}
+  .mic-btn.mic-live::before, .mic-bar.mic-live::before, #arbabMic.on::before{
+    content:'';display:block;flex:none;width:12px;height:12px;border-radius:3px;background:currentColor;}
+  #arbabMic.on::before{width:14px;height:14px;}
+  .feed-cmt-mic.mic-live::before{width:14px;height:14px;}
+  .mic-btn.mic-live{animation:none;background:color-mix(in srgb, var(--loss) 12%, transparent);}
+  .mic-btn, .mic-bar{touch-action:manipulation;}
   @media (prefers-reduced-motion: reduce){ .mic-bar svg{animation:none !important;} }
 
   /* The price mic is held too — the same mistake as the written fields, just

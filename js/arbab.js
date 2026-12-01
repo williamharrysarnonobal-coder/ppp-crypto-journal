@@ -396,7 +396,7 @@ async function _arbabRecordToggle(){
   rec.start(1000);
   ARBAB.mode = 'listening'; _arbabMode('listening'); if(mic) mic.classList.add('on');
   const st = _arbabEl('arbabState');
-  rec._tick = setInterval(() => { const s = Math.round((Date.now() - started) / 1000); if(st) st.textContent = `RECORDING · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} · TAP 🎤 TO SEND`; }, 500);
+  rec._tick = setInterval(() => { const s = Math.round((Date.now() - started) / 1000); if(st) st.textContent = `RECORDING · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} · TAP ■ TO SEND`; }, 500);
   rec._cap = setTimeout(() => { if(ARBAB.recorder === rec) rec.stop(); }, ARBAB_REC_MAX_MS);
 }
 async function _arbabTranscribe(blob){
