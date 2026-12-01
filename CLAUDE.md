@@ -572,6 +572,15 @@ find/replace, try the LF form, then the CRLF form.
   posts "📝 Heard: …  Working on it…", then prints the message for Claude.
   The app polls pending voice rows (`ARBAB.pendingVoice`) and shows an
   audio player under your bubble. Laptop Chrome keeps the live mic.
+- ARBAB **voice → Groq first** (owner 2026-12-01, `_arbabTranscribe`): after
+  the tap-to-stop recording, the clip goes to `/api/transcribe` (Groq Whisper,
+  tl/en from ARBAB.lang) and the text is SENT as a normal text message (mic
+  shows `.working` meanwhile, a tap is ignored). Only if that fails (Groq
+  limit/offline) does it fall back to the voice-message upload above.
+- ARBAB **chat scroll on iPhone** (2026-12-01): `.arbab-log` has
+  -webkit-overflow-scrolling/overscroll-behavior:contain/touch-action:pan-y and
+  the mobile chat height uses `100dvh` (100vh fallback). Headless could not
+  reproduce the bug (touch scroll worked in Chrome); real iPhone unverified.
 - ARBAB **working bubble** (`_arbabWorkingRow`): while your last message has
   no final answer, the chat ends with "ARBAB is working… m:ss" (voice:
   "Turning your voice message into text…", offline: "Waiting for the laptop",

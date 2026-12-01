@@ -381,6 +381,16 @@ async function _arbabRecordToggle(){
     const ms = Date.now() - started;
     const blob = new Blob(chunks, { type: (rec.mimeType || type || 'audio/webm').split(';')[0] });
     if(ms < 700 || !blob.size){ showToast('Too short. Tap the mic, speak, then tap it again to send.'); return; }
+    // Owner 2026-12-01: text agad sa phone gamit ang parehong Groq Whisper ng
+    // "Hold to speak" (/api/transcribe), tapos ipinapadala bilang text. Kapag
+    // pumalya (limit, offline): ang lumang voice message (laptop ang nagta-transcribe).
+    const text = await _arbabTranscribe(blob);
+    if(text){
+      const t = _arbabEl('arbabText');
+      t.value = (t.value.trim() ? t.value.trim() + ' ' : '') + text;
+      arbabSend();
+      return;
+    }
     await _arbabSendVoice(blob, ms);
   };
   rec.start(1000);
@@ -388,6 +398,20 @@ async function _arbabRecordToggle(){
   const st = _arbabEl('arbabState');
   rec._tick = setInterval(() => { const s = Math.round((Date.now() - started) / 1000); if(st) st.textContent = `RECORDING · ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')} · TAP 🎤 TO SEND`; }, 500);
   rec._cap = setTimeout(() => { if(ARBAB.recorder === rec) rec.stop(); }, ARBAB_REC_MAX_MS);
+}
+async function _arbabTranscribe(blob){
+  const st = _arbabEl('arbabState'), mic = _arbabEl('arbabMic');
+  if(st) st.textContent = 'TURNING YOUR VOICE INTO TEXT…';
+  if(mic) mic.classList.add('working');
+  try{
+    const form = new FormData();
+    form.append('audio', blob, 'voice.' + (/mp4|m4a|aac/.test(blob.type) ? 'mp4' : /ogg/.test(blob.type) ? 'ogg' : 'webm'));
+    form.append('language', ARBAB.lang.startsWith('fil') ? 'tl' : 'en');
+    const res = await fetch('/api/transcribe', { method: 'POST', body: form });
+    const data = await res.json().catch(() => ({}));
+    return res.ok && data.text && String(data.text).trim() ? String(data.text).trim() : null;
+  }catch(e){ console.warn('ARBAB transcribe', e); return null; }
+  finally{ if(mic) mic.classList.remove('working'); _arbabStatus(); }
 }
 async function _arbabSendVoice(blob, ms){
   const ext = /mp4|m4a|aac/.test(blob.type) ? 'm4a' : /ogg/.test(blob.type) ? 'ogg' : 'webm';
@@ -412,6 +436,7 @@ async function _arbabSendVoice(blob, ms){
   }
 }
 function arbabMic(){
+  const m0 = _arbabEl('arbabMic'); if(m0 && m0.classList.contains('working')) return;   // nagta-transcribe pa
   if(ARBAB.recorder || _arbabUseRecorder()){ _arbabRecordToggle(); return; }
   const R = window.SpeechRecognition || window.webkitSpeechRecognition;
   if(!R){ _arbabDictateHint('Voice input isn’t available here.'); return; }
