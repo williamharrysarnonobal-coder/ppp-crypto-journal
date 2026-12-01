@@ -680,6 +680,11 @@ find/replace, try the LF form, then the CRLF form.
   list, so `_fcRefresh` updates every copy and edit Save reads `_fcEditVal`
   (what was typed), not the first textarea. Oldest Diary is 2026-07-10, so the
   first memory appears 2027-07-10.
+- **Pop-up scroll lock** (owner 2026-12-01, CSS only): `html:has(.modal-overlay.open,
+  .feed-gal.open, #pinLockOverlay.open)` (and its body) get overflow:hidden, so
+  the page behind never scrolls; `.modal-overlay/.modal-box/.feed-gal` have
+  overscroll-behavior:contain; the gallery has touch-action:pinch-zoom. New
+  overlays should use `.modal-overlay` (or be added to that selector).
 - **Share image and `<img>`** (2026-11-30): `sharePanel` leaves out any `<img>`
   that has not loaded (a locked Feed photo made html-to-image fail with
   "[object Event]"), and turns off cacheBust for `.feed-post` (blob: URLs).
