@@ -33855,7 +33855,39 @@ async function openFeed(){
    comment). Enter = Post, Shift+Enter = bagong linya. Nasa share image ang
    mga comment pero hindi ang "Write a comment" box. Ang tinatype ay naiiwan
    (_fcDraft) kahit mag-render ulit ang Feed. */
-let FEED_COMMENTS = [], _fcMissing = false, _fcEditing = null, _fcEditVal = null;
+let FEED_COMMENTS = [], _fcMissing = false, _fcEditing = null, _fcEditVal = null, _fcMicTimer = null;
+/* Mic sa comment (owner 2026-12-01): parehong recording + Whisper (Tagalog)
+   ng "Hold to speak" (voiceHoldStart/End), pero TAP para magsimula at TAP
+   ulit para huminto. Idinudugtong sa comment box; hindi ipinopost nang
+   kusa. Humihinto nang kusa pagkalipas ng 2 minuto. */
+// Ang narinig ay pumupunta sa isang nakatagong textarea na hindi nire-render
+// ulit, tapos sa _fcDraft ng araw at sa bawat kopya ng box (Memories + list).
+function _fcVoiceSink(iso){
+  let s = document.getElementById('fcVoiceSink');
+  if(!s){
+    s = document.createElement('textarea'); s.id = 'fcVoiceSink'; s.hidden = true; s.tabIndex = -1;
+    s.addEventListener('input', () => {
+      const heard = s.value.trim(), day = s.dataset.iso; s.value = '';
+      if(!heard || !day) return;
+      const cur = _fcDraft[day] || '';
+      _fcDraft[day] = cur + (cur && !/\s$/.test(cur) ? ' ' : '') + heard;
+      document.querySelectorAll(`.feed-cmts[data-iso="${day}"] .feed-cmt-form textarea`).forEach(t => { t.value = _fcDraft[day]; _fcGrow(t); });
+    });
+    document.body.appendChild(s);
+  }
+  s.dataset.iso = iso;
+  return s;
+}
+function feedCommentMic(btn){
+  if(btn.classList.contains('mic-working')) return;
+  // Ang ikalawang tap ay puwedeng sa bagong button na (nag-render ulit ang Feed).
+  if(btn._voiceHolding || (_voiceBtn && _voiceBtn._voiceHolding)){ clearTimeout(_fcMicTimer); voiceHoldEnd(null, btn._voiceHolding ? btn : _voiceBtn); return; }
+  const box = btn.closest('.feed-cmts');
+  if(!box) return;
+  voiceHoldStart(null, _fcVoiceSink(box.dataset.iso).id, 'text', btn);
+  clearTimeout(_fcMicTimer);
+  _fcMicTimer = setTimeout(() => { if(btn._voiceHolding) voiceHoldEnd(null, btn); }, 120000);
+}
 const _fcDraft = {};
 const _fcHeaders = extra => Object.assign({ apikey: SUPABASE_KEY, Authorization: `Bearer ${USER_ACCESS_TOKEN}`, 'Content-Type': 'application/json' }, extra || {});
 async function loadFeedComments(){
@@ -33883,6 +33915,7 @@ function _feedCmtsHtml(iso){
     ? `<p class="feed-cmt-need">Comments need a one-time database update: run <b>supabase_feed_comments.sql</b> in Supabase.</p>`
     : `<div class="feed-cmt-form"><textarea class="feed-cmt-input" maxlength="2000" rows="1" placeholder="Write a comment…" aria-label="Write a comment"
         onkeydown="_fcKey(event, '${iso}')" oninput="_fcDraft['${iso}'] = this.value; _fcGrow(this)">${escapeHtml(_fcDraft[iso] || '')}</textarea>
+        <button type="button" class="mic-btn feed-cmt-mic" title="Tap to speak (Tagalog or English), tap again to stop" aria-label="Speak a comment" onclick="feedCommentMic(this)">${micIconSVG()}</button>
         <button type="button" class="feed-cmt-send" onclick="feedCommentPost('${iso}')" aria-label="Post comment">Post</button></div>`;
   return `<section class="feed-cmts" data-iso="${iso}">${list.length ? `<div class="feed-cmt-count">${list.length} comment${list.length === 1 ? '' : 's'}</div>` : ''}${items}${form}</section>`;
 }

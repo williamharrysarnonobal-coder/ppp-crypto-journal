@@ -5332,6 +5332,8 @@ body.mobile-mode #view-trade select.tp-inl,body.mobile-mode #view-trade input.tp
   padding:9px 14px;font:inherit;font-size:16px;line-height:1.4;max-height:220px;}
 .feed-cmt.editing .feed-cmt-input{width:100%;border-radius:10px;}
 .feed-cmt-input:focus{outline:none;border-color:var(--accent);}
+.feed-cmt-mic{width:38px;height:38px;border-radius:50%;padding:0;flex:none;}
+.feed-cmt-mic svg{width:18px;height:18px;}
 .feed-cmt-send{flex:none;border:0;border-radius:18px;padding:9px 16px;font:inherit;font-size:14px;font-weight:700;cursor:pointer;
   background:var(--accent);color:#14110a;}
 .feed-cmt-need{margin:0;font-size:12px;color:var(--muted);}

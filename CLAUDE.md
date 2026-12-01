@@ -680,6 +680,12 @@ find/replace, try the LF form, then the CRLF form.
   list, so `_fcRefresh` updates every copy and edit Save reads `_fcEditVal`
   (what was typed), not the first textarea. Oldest Diary is 2026-07-10, so the
   first memory appears 2027-07-10.
+- **Comment mic** (owner 2026-12-01, `feedCommentMic`): mic icon beside Post in
+  every Feed comment box. TAP to start, TAP again to stop (auto-stop 2 min);
+  same recorder + `/api/transcribe` (Groq Whisper, language tl) as Hold to
+  speak. Text goes to a hidden `#fcVoiceSink` textarea, then appended to
+  `_fcDraft[iso]` and every copy of that day's box (survives a re-render).
+  Never posts by itself.
 - **Pop-up scroll lock** (owner 2026-12-01, CSS only): `html:has(.modal-overlay.open,
   .feed-gal.open, #pinLockOverlay.open)` (and its body) get overflow:hidden, so
   the page behind never scrolls; `.modal-overlay/.modal-box/.feed-gal` have
