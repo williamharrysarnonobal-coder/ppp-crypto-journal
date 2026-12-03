@@ -4044,10 +4044,15 @@ function _zeroSplitStroke(fallback){
 function renderEquityCurve(){
   const sorted = [...FILTERED].filter(t=>t.close_date).sort((a,b)=> a.close_date - b.close_date);
   let cum = 0;
-  const labels = [], values = [];
+  const labels = [], values = [], monthTick = [];
+  let lastMk = null;
+  const multiYear = sorted.length && sorted[0].close_date.getFullYear() !== sorted[sorted.length - 1].close_date.getFullYear();
   sorted.forEach(t => {
     cum += netPnl(t);
-    labels.push(t.close_date.toLocaleDateString('en-US',{month:'short', day:'numeric'}));
+    labels.push(t.close_date.toLocaleDateString('en-US',{month:'short', day:'numeric', year:'numeric'}));
+    const d = t.close_date, mk = d.getFullYear() * 12 + d.getMonth();
+    monthTick.push(mk !== lastMk ? d.toLocaleDateString('en-US', multiYear && (d.getMonth() === 0 || lastMk === null) ? {month:'short', year:'2-digit'} : {month:'short'}) : '');
+    lastMk = mk;
     values.push(cum);
   });
 
@@ -4123,8 +4128,8 @@ function renderEquityCurve(){
         }
       },
       scales: {
-        x: { display: labels.length < 25, ticks:{color:cssVar('--muted'), font:{size:10}}, grid:{color:cssVar('--rule')} },
-        y: { ticks:{color:cssVar('--muted'), font:{size:10}, callback:v=>'$'+v}, grid:{color:cssVar('--rule')} }
+        x: { display: true, ticks:{color:cssVar('--muted'), font:{size:10}, autoSkip:false, maxRotation:0, callback: (v, i) => monthTick[i] || null}, grid:{color:cssVar('--rule'), drawTicks:false} },
+        y: { ticks:{color:cssVar('--muted'), font:{size:10}, callback:v=>_usd(v,{maximumFractionDigits:0})}, grid:{color:cssVar('--rule')} }
       }
     }
   });
@@ -4490,7 +4495,7 @@ function renderDayOfWeekChart(){
       plugins: { legend: { display:false } },
       scales: {
         x: { ticks:{color:cssVar('--muted'), font:{size:10.5}}, grid:{display:false} },
-        y: { ticks:{color:cssVar('--muted'), font:{size:10}, callback:v=>'$'+v}, grid:{color:cssVar('--rule')} }
+        y: { ticks:{color:cssVar('--muted'), font:{size:10}, callback:v=>_usd(v,{maximumFractionDigits:0})}, grid:{color:cssVar('--rule')} }
       }
     }
   });
@@ -7384,7 +7389,7 @@ function renderBarChart(labels, values, colors, onClick){
       },
       plugins: { legend: { display:false } },
       scales: {
-        x: { ticks:{color:cssVar('--muted'), font:{size:10}, callback:v=>'$'+v}, grid:{color:cssVar('--rule')} },
+        x: { ticks:{color:cssVar('--muted'), font:{size:10}, callback:v=>_usd(v,{maximumFractionDigits:0})}, grid:{color:cssVar('--rule')} },
         y: { ticks:{color:cssVar('--ink'), font:{size:11}}, grid:{display:false} }
       }
     }

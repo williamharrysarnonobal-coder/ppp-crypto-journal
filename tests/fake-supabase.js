@@ -11,10 +11,10 @@ const sb = {
   auth: {
     getSession: async () => ({ data: { session: {
       access_token: 'fake-token',
-      user: { id: '00000000-0000-4000-8000-000000000001', email: 'test@local' },
+      user: { id: window.__REAL_UID || '00000000-0000-4000-8000-000000000001', email: 'test@local' },
     } } }),
     getUser: async () => ({ data: { user: {
-      id: '00000000-0000-4000-8000-000000000001', email: 'test@local' } } }),
+      id: window.__REAL_UID || '00000000-0000-4000-8000-000000000001', email: 'test@local' } } }),
     updateUser: async () => ({ error: null }),
     signOut: async () => ({ error: null }),
     onAuthStateChange: () => ({ data: { subscription: { unsubscribe(){} } } }),
@@ -118,7 +118,7 @@ const FAKE_SETUPS = (() => {
   return rows;
 })();
 
-const FAKE_TABLES = {
+const FAKE_TABLES = window.__REAL_TABLES || {
   trading_journal: FAKE_TRADES,
   position_setups: FAKE_SETUPS,
   user_access: [{ role: 'admin', status: 'approved', disabled_features: [] }],

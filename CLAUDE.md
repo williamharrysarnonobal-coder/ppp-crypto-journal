@@ -692,6 +692,13 @@ find/replace, try the LF form, then the CRLF form.
 - **Payday countdown** (2026-12-03, owner: "sahod namin every 26"): first chip in the
   Dashboard greeting, `_paydayChip` / `PAYDAY_DOM = 26` — "payday in N days",
   "tomorrow", "today 🎉"; green within 3 days. Shows even with fewer than 3 trades.
+- **Equity curve months** (2026-12-03, owner: "walang date… lagay don month?"): the x
+  axis always shows (was hidden at ≥25 trades) with only the first trade of each month
+  labelled ("Jun", "Jul"…, year added on Jan when the range spans years); tooltip has
+  the full date. Chart y/x money ticks use `_usd` ("−$2,000", "$10,000").
+- **Real-data audit harness**: `tests/fake-supabase.js` uses `window.__REAL_TABLES` /
+  `__REAL_UID` when a probe injects them (Page.addScriptToEvaluateOnNewDocument) —
+  the dump lives only in the scratchpad (read-only service-key GET), never in the repo.
 - **Account card bar when negative** (2026-12-03, owner: "nasa 0 padin… red bar sa
   left"; owner then PICKED "Hiwalay na pulang bar" over a centred zero): plPct < 0
   renders `.account-progress-bar.missed.neg` — a red bar from the LEFT whose width is
