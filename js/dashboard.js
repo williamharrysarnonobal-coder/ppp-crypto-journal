@@ -2375,7 +2375,7 @@ function _reviewBase(){
 }
 
 function _periodStats(trades){
-  const s = _tagArmStats(trades);
+  const s = { ..._tagArmStats(trades), rate: _winRateOf(trades) };
   const net = trades.reduce((a, t) => a + netPnl(t), 0);
   const rs = trades.map(_tradeR).filter(v => v !== null);
   const tagged = trades.filter(t => _ruleTags(t.unfollowed_rules).length);
@@ -34455,8 +34455,8 @@ function renderReportPreview(){
           <div class="kpi"><div class="label">Avg R:R</div><div class="value">${trading.avgRR!=null ? trading.avgRR.toFixed(2) : '—'}</div></div>
         </div>
         <div style="margin-top:14px;font-size:12.5px;color:var(--muted);">
-          Best trade: <span class="pos" style="font-weight:600;">${trading.bestTrade ? fmtMoney(netPnl(trading.bestTrade)) : '—'}</span> (${escapeHtml(trading.bestTrade?.symbol || '—')})
-          &nbsp;·&nbsp; Worst trade: <span class="neg" style="font-weight:600;">${trading.worstTrade ? fmtMoney(netPnl(trading.worstTrade)) : '—'}</span> (${escapeHtml(trading.worstTrade?.symbol || '—')})
+          Best trade: <span class="${trading.bestTrade && netPnl(trading.bestTrade) < 0 ? 'neg' : 'pos'}" style="font-weight:600;">${trading.bestTrade ? fmtMoney(netPnl(trading.bestTrade)) : '—'}</span> (${escapeHtml(trading.bestTrade?.symbol || '—')})
+          &nbsp;·&nbsp; Worst trade: <span class="${trading.worstTrade && netPnl(trading.worstTrade) >= 0 ? 'pos' : 'neg'}" style="font-weight:600;">${trading.worstTrade ? fmtMoney(netPnl(trading.worstTrade)) : '—'}</span> (${escapeHtml(trading.worstTrade?.symbol || '—')})
         </div>
       ` : `<div class="report-empty">No trades in this period.</div>`}
     </div>

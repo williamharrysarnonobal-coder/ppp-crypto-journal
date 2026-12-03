@@ -85,10 +85,10 @@ function renderCommandCenter(){
   const newsS = n ? `${_cmdIn(n.event_date)} · ${new Date(n.event_date).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}` : 'US · High impact';
   // Today's P&L
   const t = _cmdTodayPnl();
-  const pnlV = `<span class="${t.pnl > 0 ? 'pos' : t.pnl < 0 ? 'neg' : ''}">${t.pnl >= 0 ? '+' : '−'}$${Math.abs(t.pnl).toFixed(2)}</span>`;
+  const pnlV = `<span class="${t.pnl > 0 ? 'pos' : t.pnl < 0 ? 'neg' : ''}">${t.pnl >= 0 ? '+' : '−'}$${Math.abs(t.pnl).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</span>`;
   // This week's P&L
   const w = _cmdWeekPnl();
-  const wkV = `<span class="${w.pnl > 0 ? 'pos' : w.pnl < 0 ? 'neg' : ''}">${w.pnl >= 0 ? '+' : '−'}$${Math.abs(w.pnl).toFixed(2)}</span>`;
+  const wkV = `<span class="${w.pnl > 0 ? 'pos' : w.pnl < 0 ? 'neg' : ''}">${w.pnl >= 0 ? '+' : '−'}$${Math.abs(w.pnl).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</span>`;
   const wkS = w.n ? `${w.w}W · ${w.l}L · ${w.n} trade${w.n === 1 ? '' : 's'}` : 'No trades closed yet';
   el.innerHTML =
     tile('cmd-bots ' + (bots ? (allOk ? 'is-ok' : 'is-down') : ''), "switchView('alerts')", 'Bots', `<span class="cmd-bots-row">${botsV}</span>`, botsS, 'BTC, Gold and Alts alert bots on the office laptop') +

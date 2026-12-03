@@ -3744,6 +3744,7 @@ table.breakdown tbody tr{cursor:pointer;}
   }
   body.mobile-mode .kpi-grid{grid-template-columns:repeat(2,1fr) !important;}
   body.mobile-mode #kpiGrid > .kpi:last-child{grid-column:span 2;}
+  body.mobile-mode .kpi-grid > .kpi:last-child:nth-child(odd){grid-column:span 2;}
   body.mobile-mode .row,
   body.mobile-mode .row-2,
   body.mobile-mode .row-3,
@@ -5979,7 +5980,7 @@ body.mobile-mode .up-banner-wrap{bottom:calc(16px + env(safe-area-inset-bottom, 
 /* PLAN CALENDAR SA PHONE: simple lang ang bawat araw — numero at ✓/~/✗,
    kulay na tuldok para sa bias, at maliit na bilang ng trades. Ang salita ng
    bias, readiness, mood at $ ay nasa loob ng araw kapag binuksan. */
-body.mobile-mode .dp-cell .dp-bias-t,body.mobile-mode .dp-cell .dp-rd,body.mobile-mode .dp-cell .dp-moodc,body.mobile-mode .dp-cell .dp-tr-usd{display:none;}
+body.mobile-mode .dp-cell .dp-bias-t,body.mobile-mode .dp-cell .dp-rd,body.mobile-mode .dp-cell .dp-moodc,body.mobile-mode .dp-cell .dp-tr-usd,body.mobile-mode .dp-cell .dp-phc{display:none;}
 body.mobile-mode .dp-cell{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;padding:6px 2px;overflow:hidden;}
 body.mobile-mode .dp-cell .d{display:flex;align-items:center;gap:2px;font-size:11px;}
 body.mobile-mode .dp-cell .dp-f{font-size:11px;}
@@ -5987,7 +5988,7 @@ body.mobile-mode .dp-cell .dp-bias{display:flex;justify-content:center;margin:0;
 body.mobile-mode .dp-cell .dp-dot{width:9px;height:9px;margin:0;}
 body.mobile-mode .dp-cell .dp-tr{font-size:10px;line-height:1.1;text-align:center;white-space:nowrap;}
 @media(max-width:700px){
-  .dp-cell .dp-bias-t,.dp-cell .dp-rd,.dp-cell .dp-moodc,.dp-cell .dp-tr-usd{display:none;}
+  .dp-cell .dp-bias-t,.dp-cell .dp-rd,.dp-cell .dp-moodc,.dp-cell .dp-tr-usd,.dp-cell .dp-phc{display:none;}
   .dp-cell{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:4px;padding:6px 2px;overflow:hidden;}
   .dp-cell .d{display:flex;align-items:center;gap:2px;font-size:11px;}
   .dp-cell .dp-f{font-size:11px;}

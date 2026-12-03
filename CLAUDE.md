@@ -692,6 +692,11 @@ find/replace, try the LF form, then the CRLF form.
 - **Payday countdown** (2026-12-03, owner: "sahod namin every 26"): first chip in the
   Dashboard greeting, `_paydayChip` / `PAYDAY_DOM = 26` — "payday in N days",
   "tomorrow", "today 🎉"; green within 3 days. Shows even with fewer than 3 trades.
+- **Real-data sweep fixes** (2026-12-03): Weekly/Monthly/Yearly review Win rate now
+  uses `_winRateOf` (BE out, same as the Dashboard KPI; was 36% vs 37.8%); Command
+  Center P&L has thousands separators; Daily Plan phone calendar hides `.dp-phc`
+  (📷N overlapped "1T"); Reports best/worst trade colour follows the sign; an odd
+  last `.kpi` in any phone `.kpi-grid` spans both columns (empty cell in Reports).
 - **Account card bar green when up** (2026-12-03, owner: "green kapag positive"): any
   plPct > 0 below target uses tone `up` (`--gt: var(--win)`), not the gold `_goalTone`
   ramp; reached = `hit`, negative = red bar (below).
