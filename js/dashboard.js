@@ -27782,6 +27782,23 @@ function accountCardHTML(a){
            nasa dulong kaliwa. */
         const pctTrue = Math.round(plPct / a.profit_target_pct * 100);
         const pctOfTarget = Math.round(progressFraction * 100);
+        if(plPct < 0){
+          const tgt = Number(a.profit_target_pct);
+          const ddRaw = Number(a.max_total_drawdown_pct);
+          const dd = ddRaw > 0 ? ddRaw : tgt;
+          const z = dd / (dd + tgt) * 100;
+          const lossFrac = Math.min(1, -plPct / dd);
+          const k = z * (1 - lossFrac);
+          const left = Math.max(0, dd + plPct);
+          balanceHTML += `
+          <div class="account-progress-bar missed neg"><div class="account-progress-fill" style="left:${k.toFixed(1)}%;width:${(z - k).toFixed(1)}%;"></div>
+            <i class="account-progress-zero" style="--z:${z.toFixed(1)}%"></i>
+            <u class="account-progress-knob" style="--p:${k.toFixed(1)}%"></u>
+            <b class="account-progress-pct" style="--p:${k.toFixed(1)}%">−${Math.abs(plPct).toFixed(1)}%</b>
+            <span class="account-progress-end">${_GOAL_TROPHY}</span></div>
+          <div class="account-progress-label">−${Math.abs(plPct).toFixed(1)}% of ${a.profit_target_pct}% target${ddRaw > 0 ? ` · ${left.toFixed(1)}% left before Max DD ${ddRaw}%` : ''}</div>
+        `;
+        } else
         balanceHTML += `
           <div class="account-progress-bar ${tone}"><div class="account-progress-fill" style="width:${(progressFraction*100).toFixed(1)}%;"></div>
             ${reached ? '' : `<u class="account-progress-knob" style="--p:${(progressFraction*100).toFixed(1)}%"></u>`}

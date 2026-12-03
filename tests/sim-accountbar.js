@@ -41,7 +41,7 @@ const TROPHY = /const _GOAL_TROPHY = `([\s\S]*?)`;/.exec(js)[1];
 const bar = (target, plPct) => build({ profit_target_pct: target }, plPct, TROPHY);
 const pill = h => (h.match(/class="account-progress-pct"[^>]*>([^<]*)</) || [,'(wala)'])[1];
 const cap  = h => (h.match(/class="account-progress-end">([\s\S]*?)<\/span>/) || [,'(wala)'])[1].trim();
-const tone = h => (h.match(/class="account-progress-bar (\w+)"/) || [,'(wala)'])[1];
+const tone = h => (h.match(/class="account-progress-bar (\w+)[ "]/) || [,'(wala)'])[1];
 const width = h => (h.match(/account-progress-fill" style="width:([\d.]+)%/) || [,'?'])[1];
 
 console.log('1. ANG NAWAWALANG PORSYENTO\n');
@@ -66,7 +66,11 @@ console.log('\n3. KAPAG LUGI ANG ACCOUNT\n');
 h = bar(8, -2.4);
 console.log('   -2.4% -> tono ' + tone(h) + ', lapad ' + width(h) + '%');
 check('pula', tone(h), 'missed');
-check('zero ang bar, hindi negatibo', width(h), '0.0');
+/* 2026-12-03 (owner: "nasa 0 padin… red bar sa left"): kapag lugi, ang bar ay
+   −Max DD … +target. Walang Max DD dito, kaya kasing-lapad ng target ang lugi:
+   zero sa 50%, at −2.4 sa 8 → 30% ng kaliwang kalahati, kaya ang knob ay 35%. */
+check('may zero na marka', /account-progress-zero" style="--z:50\.0%"/.test(h), true);
+check('pulang bar mula knob hanggang zero', (h.match(/fill" style="left:([\d.]+)%;width:([\d.]+)%/) || []).slice(1).join('/'), '35.0/15.0');
 /* Ang pill ay nagpapakita ng TOTOONG bilang, kasama ang negatibo.
 
    Ni-clamp ko ito sa 0% noong akala kong ang negatibo ang sanhi ng gulong
@@ -78,7 +82,9 @@ check('zero ang bar, hindi negatibo', width(h), '0.0');
    malaman. Ang pagpapalit nito ng "0%" ay nagtatago na lugi ang account. Ang
    bar ay nasa zero dahil walang bar na negatibo; ang BILANG ang nagsasabi ng
    totoo, at ang pulang kulay ay sumasang-ayon. */
-check('nakikita ang totoong bilang, kasama ang negatibo', pill(h), '-30%');
+check('nakikita ang totoong bilang, kasama ang negatibo', pill(h), '−2.4%');
+h = build({ profit_target_pct: 8, max_total_drawdown_pct: 10 }, -1.5, TROPHY);
+check('may Max DD: zero sa 55.6%, natitira 8.5%', /--z:55\.6%/.test(h) && /8\.5% left before Max DD 10%/.test(h), true);
 
 console.log('\n4. ANG CAPTION AY IBANG NUMERO\n');
 // Ang caption ay "5.2% of 8% target"; ang pill ay 65%. Magkaiba sila nang
