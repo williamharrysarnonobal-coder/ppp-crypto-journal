@@ -451,7 +451,8 @@ const UI_PREF_LS_KEYS = {
   // reminder is right on every device.
   last_backup: 'tanaydana-last-backup',
   // Budget page (palengke): monthly limit + category list, same on every device.
-  budget_settings: 'tanaydana-budget-settings'
+  budget_settings: 'tanaydana-budget-settings',
+  payday_plan: 'tanaydana-payday-plan'
   /* Ang on/off ng bawat klase ng notification (⚙ sa 🔔, kasama ang High impact
      news) ay PER DEVICE na, hindi sinasabay sa account (pinili niya): naka-off
      ang Trade Alerts sa telepono pero naka-on sa laptop, halimbawa. Dati ay
@@ -542,6 +543,7 @@ function applyUIPrefsFromProfile(){
     if(changedKeys.includes('real_money_only')){ _syncRealMoneyBoxes(); applyFilters(); }
     if(changedKeys.includes('tag_kinds')){ _loadTagKinds(); applyFilters(); }
     if(changedKeys.includes('budget_settings') && currentView === 'budget') renderBudget();
+    if(changedKeys.includes('payday_plan') && typeof renderFinPayday === 'function') renderFinPayday();
     if(currentView === 'settings') renderSettingsPage();
     if(currentView === 'config'){ renderColumnConfigUI(); renderOptionsEditor(); renderFormFieldConfigUI(); }
   }finally{
@@ -2862,17 +2864,6 @@ function _greetChips(){
 }
 
 const PAYDAY_DOM = 26;
-function _paydayChip(now){
-  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
-  if(today.getDate() === PAYDAY_DOM)
-    return { k: 'payday', v: 'today 🎉', tone: 'good', tip: 'Salary lands today, the 26th.' };
-  let next = new Date(today.getFullYear(), today.getMonth(), PAYDAY_DOM);
-  if(next < today) next = new Date(today.getFullYear(), today.getMonth() + 1, PAYDAY_DOM);
-  const days = Math.round((next - today) / 86400000);
-  const when = next.toLocaleString('en-GB', { day: 'numeric', month: 'short' });
-  return { k: 'payday in', v: days === 1 ? 'tomorrow' : days + ' days', tone: days <= 3 ? 'good' : '',
-    tip: `Next salary: ${when}. Paid every 26th.` };
-}
 
 function renderDashGreeting(){
   const box = document.getElementById('dashGreet');
@@ -2894,8 +2885,6 @@ function renderDashGreeting(){
 
   if(chipEl){
     const chips = _greetChips();
-    const pay = _paydayChip(new Date());
-    if(pay) chips.unshift(pay);
     chipEl.innerHTML = chips.map(c => `
       <span class="greet-chip ${c.tone || ''}" title="${escapeHtml(c.tip || '')}">
         <em>${escapeHtml(c.k)}</em><b>${escapeHtml(c.v)}</b></span>`).join('');
@@ -11307,7 +11296,100 @@ function renderFinCardPayments(){
   });
 }
 
+const PAYDAY_PLAN_LS = 'tanaydana-payday-plan';
+const PAYDAY_PLAN_DEFAULT = [
+  { name: 'Housing', amount: 1000 },
+  { name: 'Food Budget', amount: 500 },
+  { name: 'Mama and Papa', amount: 1000 },
+  { name: 'Savings', amount: 3000 }
+];
+function _paydayPlan(){
+  let s = null;
+  try{ s = JSON.parse(localStorage.getItem(PAYDAY_PLAN_LS) || 'null'); }catch(_){}
+  const items = s && Array.isArray(s.items) ? s.items : PAYDAY_PLAN_DEFAULT;
+  return items.map(i => ({ name: String(i.name || '').trim(), amount: Math.round((Number(i.amount) || 0) * 100) / 100 }))
+    .filter(i => i.name && i.amount > 0);
+}
+function _paydayOn(now, offset){
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let p = new Date(today.getFullYear(), today.getMonth(), PAYDAY_DOM);
+  if(p < today) p = new Date(today.getFullYear(), today.getMonth() + 1, PAYDAY_DOM);
+  return new Date(p.getFullYear(), p.getMonth() + (offset || 0), PAYDAY_DOM);
+}
+function _paydayCardBill(payday, cur){
+  const month = new Date(payday.getFullYear(), payday.getMonth() - 1, 1);
+  let total = 0, missing = false;
+  FIN_ACCOUNTS.filter(a => a.account_class === 'Credit').forEach(a => {
+    const bill = _finMonthlyRecurringTotal(a.id, month) + _finMonthTxTotal(a.id, month);
+    const v = _finConvert(bill, a.currency || cur, cur);
+    if(v == null) missing = true; else total += v;
+  });
+  return { month, total: Math.max(0, total), missing };
+}
+function _paydayBreakdown(payday){
+  const cur = 'AED';
+  const salary = Number(_salarySettings().monthly_salary) || 0;
+  const card = _paydayCardBill(payday, cur);
+  const items = _paydayPlan();
+  const fixed = items.reduce((s, i) => s + i.amount, 0);
+  return { payday, cur, salary, card, items, left: salary - card.total - fixed };
+}
+function renderFinPayday(){
+  const el = document.getElementById('finDashPayday');
+  if(!el) return;
+  if(typeof FIN_ACCOUNTS === 'undefined'){ el.innerHTML = ''; return; }
+  const now = new Date();
+  const b = _paydayBreakdown(_paydayOn(now, 0));
+  const nx = _paydayBreakdown(_paydayOn(now, 1));
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const days = Math.round((b.payday - today) / 86400000);
+  const when = days === 0 ? 'today 🎉' : days === 1 ? 'tomorrow' : `in ${days} days`;
+  const dLabel = d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const mLabel = d => d.toLocaleDateString('en-US', { month: 'long' });
+  const m = v => `<span class="fin-balance">${finMoney(Math.abs(v), b.cur)}</span>`;
+  const row = (label, v, cls, sub) => `<div class="fin-pay-row ${cls || ''}"><span>${label}${sub ? `<small>${sub}</small>` : ''}</span><b>${cls === 'minus' ? '−' : ''}${m(v)}</b></div>`;
+  const thisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+  const nxSoFar = nx.card.month.getFullYear() === thisMonth.getFullYear() && nx.card.month.getMonth() === thisMonth.getMonth();
+  el.innerHTML = `
+    <div class="fin-networth-label">Payday ${when}<span class="fin-pay-date">${dLabel(b.payday)}</span>
+      <button type="button" class="panel-share" title="Edit the fixed deductions" aria-label="Edit payday deductions" onclick="event.stopPropagation(); openPaydayPlanModal()"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button></div>
+    <div class="fin-pay-rows">
+      ${row('Salary', b.salary, 'plus')}
+      ${row('Credit card', b.card.total, 'minus', `${mLabel(b.card.month)} bill${b.card.missing ? ' · some cards need an exchange rate' : ''}`)}
+      ${b.items.map(i => row(escapeHtml(i.name), i.amount, 'minus')).join('')}
+    </div>
+    <div class="fin-pay-left ${b.left < 0 ? 'is-neg' : ''}"><span>Left after payday</span><b>${b.left < 0 ? '−' : ''}${m(b.left)}</b></div>
+    <div class="fin-pay-next">Next: ${dLabel(nx.payday)} · ${mLabel(nx.card.month)} card ${nxSoFar ? 'so far ' : ''}${m(nx.card.total)} → <b class="${nx.left < 0 ? 'neg' : 'pos'}">${nx.left < 0 ? '−' : ''}${m(nx.left)}</b> left</div>`;
+}
+function openPaydayPlanModal(){
+  const box = document.getElementById('paydayPlanRows');
+  if(!box) return;
+  box.innerHTML = '';
+  _paydayPlan().forEach(i => _paydayPlanAddRow(i.name, i.amount));
+  if(!box.children.length) _paydayPlanAddRow('', '');
+  document.getElementById('paydayPlanModal').classList.add('open');
+}
+function _paydayPlanAddRow(name, amount){
+  const box = document.getElementById('paydayPlanRows');
+  const r = document.createElement('div');
+  r.className = 'pay-plan-row';
+  r.innerHTML = `<input type="text" class="pp-name" placeholder="Name" maxlength="40"><input type="number" class="pp-amt" placeholder="AED" min="0" step="0.01" inputmode="decimal"><button type="button" class="drawer-danger-btn" aria-label="Remove" onclick="this.parentElement.remove()">✕</button>`;
+  r.querySelector('.pp-name').value = name || '';
+  r.querySelector('.pp-amt').value = amount === '' || amount == null ? '' : amount;
+  box.appendChild(r);
+}
+function savePaydayPlan(){
+  const items = [...document.querySelectorAll('#paydayPlanRows .pay-plan-row')].map(r => ({
+    name: r.querySelector('.pp-name').value.trim(), amount: Number(r.querySelector('.pp-amt').value) || 0
+  })).filter(i => i.name && i.amount > 0);
+  try{ localStorage.setItem(PAYDAY_PLAN_LS, JSON.stringify({ items })); }catch(_){}
+  syncUIPrefsToProfile();
+  document.getElementById('paydayPlanModal').classList.remove('open');
+  renderFinPayday();
+}
+
 function renderFinNetWorth(){
+  renderFinPayday();
   renderFinNetWorthHistory();
   renderFinCardPayments();
   const html = _finNetWorthHtml();

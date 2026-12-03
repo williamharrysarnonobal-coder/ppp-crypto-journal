@@ -16,7 +16,7 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Public+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
-<link rel="stylesheet" href="css/style.css?v=470">
+<link rel="stylesheet" href="css/style.css?v=471">
 </head>
 <body>
 
@@ -1582,6 +1582,7 @@
             <select id="finDashMonthFilter" onchange="onFinDashMonthChange()" aria-label="Month"></select>
           </div>
           <div class="fin-networth" id="finDashNetWorth"></div>
+          <div class="fin-networth fin-pay" id="finDashPayday"></div>
           <div class="fin-dash-kpis" id="finDashKpis"></div>
           <div class="sub" id="finDashOtherCurrencies" style="font-size:11px;margin:-8px 0 14px;"></div>
           <div class="fin-dash-layout">
@@ -2283,6 +2284,17 @@
     </div>
     <div id="finCreditPaymentError" class="auth-error"></div>
     <button class="ai-btn" style="margin-top:14px;width:100%;" onclick="confirmPayAllDueForAccount()">Confirm Payment</button>
+  </div>
+</div>
+
+<div class="modal-overlay" id="paydayPlanModal" onclick="if(event.target===this) this.classList.remove('open')">
+  <div class="modal-box" style="position:relative;">
+    <button class="modal-close" onclick="document.getElementById('paydayPlanModal').classList.remove('open')">✕</button>
+    <h3>Taken from every salary</h3>
+    <div class="modal-sub">Fixed amounts in AED. The credit card bill is added on its own from last month's card spending.</div>
+    <div id="paydayPlanRows" class="pay-plan-rows"></div>
+    <button type="button" class="drawer-secondary-btn" style="margin-top:10px;" onclick="_paydayPlanAddRow('', '')">+ Add item</button>
+    <button class="ai-btn" style="margin-top:14px;width:100%;" onclick="savePaydayPlan()">Save</button>
   </div>
 </div>
 
@@ -3269,7 +3281,7 @@
 
 <script src="js/supabase.js"></script>
 <script src="js/auth.js?v=2"></script>
-<script src="js/dashboard.js?v=800"></script>
+<script src="js/dashboard.js?v=801"></script>
 <script src="js/pinlock.js?v=5"></script>
 <script src="js/arbab.js?v=6"></script>
 <script src="js/cmdcenter.js?v=4"></script>

@@ -689,9 +689,16 @@ find/replace, try the LF form, then the CRLF form.
   list, so `_fcRefresh` updates every copy and edit Save reads `_fcEditVal`
   (what was typed), not the first textarea. Oldest Diary is 2026-07-10, so the
   first memory appears 2027-07-10.
-- **Payday countdown** (2026-12-03, owner: "sahod namin every 26"): first chip in the
-  Dashboard greeting, `_paydayChip` / `PAYDAY_DOM = 26` — "payday in N days",
-  "tomorrow", "today 🎉"; green within 3 days. Shows even with fewer than 3 trades.
+- **Payday box on the Finance Dashboard** (2026-12-03; moved there from the Dashboard
+  greeting at the owner's request): `#finDashPayday`, `renderFinPayday` (called from
+  `renderFinNetWorth`). `PAYDAY_DOM = 26`. Salary (`_salarySettings().monthly_salary`,
+  AED) − credit card bill of the month BEFORE the payday (owner: Dec 26 salary pays the
+  November card; `_finMonthlyRecurringTotal + _finMonthTxTotal` of every Credit account,
+  same as Pay Bill) − fixed items = "Left after payday". A "Next:" line shows the
+  following payday with this month's card "so far". Fixed items default to Housing 1000,
+  Food Budget 500, Mama and Papa 1000, Savings 3000; edited in `#paydayPlanModal`
+  (pencil), stored in localStorage `tanaydana-payday-plan`, synced via ui_prefs
+  `payday_plan`. Amounts use `.fin-balance`, so they blur with Show Balances off.
 - **Real-data sweep fixes** (2026-12-03): Weekly/Monthly/Yearly review Win rate now
   uses `_winRateOf` (BE out, same as the Dashboard KPI; was 36% vs 37.8%); Command
   Center P&L has thousands separators; Daily Plan phone calendar hides `.dp-phc`
