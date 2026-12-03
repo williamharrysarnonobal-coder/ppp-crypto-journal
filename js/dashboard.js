@@ -452,7 +452,8 @@ const UI_PREF_LS_KEYS = {
   last_backup: 'tanaydana-last-backup',
   // Budget page (palengke): monthly limit + category list, same on every device.
   budget_settings: 'tanaydana-budget-settings',
-  payday_plan: 'tanaydana-payday-plan'
+  payday_plan: 'tanaydana-payday-plan',
+  savings_targets: 'tanaydana-savings-targets'
   /* Ang on/off ng bawat klase ng notification (⚙ sa 🔔, kasama ang High impact
      news) ay PER DEVICE na, hindi sinasabay sa account (pinili niya): naka-off
      ang Trade Alerts sa telepono pero naka-on sa laptop, halimbawa. Dati ay
@@ -544,6 +545,7 @@ function applyUIPrefsFromProfile(){
     if(changedKeys.includes('tag_kinds')){ _loadTagKinds(); applyFilters(); }
     if(changedKeys.includes('budget_settings') && currentView === 'budget') renderBudget();
     if(changedKeys.includes('payday_plan') && typeof renderFinPayday === 'function') renderFinPayday();
+    if(changedKeys.includes('savings_targets') && typeof renderFinSavings === 'function') renderFinSavings();
     if(currentView === 'settings') renderSettingsPage();
     if(currentView === 'config'){ renderColumnConfigUI(); renderOptionsEditor(); renderFormFieldConfigUI(); }
   }finally{
@@ -11412,8 +11414,74 @@ function savePaydayPlan(){
   renderFinPayday();
 }
 
+const SAVINGS_LS = 'tanaydana-savings-targets';
+const SAVINGS_DEFAULT_NAMES = ['Savings', 'Vacation', 'Trading'];
+function _savingsStore(){
+  let s = null;
+  try{ s = JSON.parse(localStorage.getItem(SAVINGS_LS) || 'null'); }catch(_){}
+  return s && typeof s === 'object' && Array.isArray(s.items) ? s : null;
+}
+function _savingsItems(){
+  const s = _savingsStore();
+  const list = s ? s.items : SAVINGS_DEFAULT_NAMES.map(n => {
+    const a = FIN_ACCOUNTS.find(x => String(x.account_name || '').trim().toLowerCase() === n.toLowerCase());
+    return a ? { account_id: a.id, target: null } : null;
+  }).filter(Boolean);
+  return list.map(i => ({ acc: FIN_ACCOUNTS.find(a => a.id === Number(i.account_id)), target: Number(i.target) > 0 ? Number(i.target) : null }))
+    .filter(i => i.acc && i.acc.account_class !== 'Credit');
+}
+function renderFinSavings(){
+  const el = document.getElementById('finDashSavings');
+  if(!el) return;
+  if(typeof FIN_ACCOUNTS === 'undefined' || !FIN_ACCOUNTS.length){ el.innerHTML = ''; el.style.display = 'none'; return; }
+  const items = _savingsItems();
+  el.style.display = '';
+  const m = (v, cur) => `<span class="fin-balance">${finMoney(v, cur)}</span>`;
+  const rows = items.map(({ acc, target }) => {
+    const cur = acc.currency || 'AED';
+    const bal = Number(acc.current_balance) || 0;
+    const pct = target ? Math.max(0, bal / target * 100) : null;
+    const done = pct != null && pct >= 100;
+    const w = pct == null ? 0 : Math.min(100, pct);
+    return `<div class="fin-sav-item">
+      <div class="fin-sav-top"><span class="fin-sav-name">${escapeHtml(acc.account_name)}</span>
+        <span class="fin-sav-val">${m(bal, cur)}${target ? ` <em>of ${m(target, cur)}</em>` : ''}</span></div>
+      ${_finPhpLine(bal, cur, true)}
+      ${target ? `<div class="fin-sav-bar ${done ? 'done' : ''}"><i style="width:${w.toFixed(1)}%"></i></div>
+        <div class="fin-sav-sub"><b>${Math.floor(pct)}%</b>${done ? ' · target reached 🎉' : ` · <span class="fin-balance">${finMoney(target - bal, cur)}</span> to go`}</div>`
+        : `<button type="button" class="fin-sav-set" onclick="openSavingsModal()">Set a target</button>`}
+    </div>`;
+  }).join('');
+  el.innerHTML = `
+    <div class="fin-networth-label">Savings target${FIN_EYE_BTN}<button type="button" class="panel-share" title="Choose accounts and targets" aria-label="Edit savings targets" onclick="event.stopPropagation(); openSavingsModal()"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button></div>
+    <div class="fin-sav-list">${rows || '<div class="fin-sav-sub">No account picked yet. Tap the pencil to choose.</div>'}</div>`;
+}
+function openSavingsModal(){
+  const box = document.getElementById('savingsRows');
+  if(!box) return;
+  const cur = _savingsItems();
+  const picked = new Map(cur.map(i => [i.acc.id, i.target]));
+  const ordered = [...cur.map(i => i.acc), ...FIN_ACCOUNTS.filter(a => a.account_class !== 'Credit' && !picked.has(a.id))];
+  box.innerHTML = ordered.map(a => `
+    <label class="sav-row"><input type="checkbox" class="sv-on" data-id="${a.id}" ${picked.has(a.id) ? 'checked' : ''}>
+      <span>${escapeHtml(a.account_name)} <small>${escapeHtml(a.currency || '')}</small></span>
+      <input type="number" class="sv-target" data-id="${a.id}" min="0" step="0.01" inputmode="decimal" placeholder="Target" value="${picked.get(a.id) || ''}"></label>`).join('');
+  document.getElementById('savingsModal').classList.add('open');
+}
+function saveSavingsTargets(){
+  const items = [...document.querySelectorAll('#savingsRows .sav-row')].map(r => {
+    const on = r.querySelector('.sv-on'), t = r.querySelector('.sv-target');
+    return on.checked ? { account_id: Number(on.dataset.id), target: Number(t.value) > 0 ? Math.round(Number(t.value) * 100) / 100 : null } : null;
+  }).filter(Boolean);
+  try{ localStorage.setItem(SAVINGS_LS, JSON.stringify({ items })); }catch(_){}
+  syncUIPrefsToProfile();
+  document.getElementById('savingsModal').classList.remove('open');
+  renderFinSavings();
+}
+
 function renderFinNetWorth(){
   renderFinPayday();
+  renderFinSavings();
   renderFinNetWorthHistory();
   renderFinCardPayments();
   const html = _finNetWorthHtml();

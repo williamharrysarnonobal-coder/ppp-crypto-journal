@@ -702,6 +702,13 @@ find/replace, try the LF form, then the CRLF form.
   Salary per payday (owner: "baka maiba iba"): the modal has a Salary box for the
   coming and the next payday, stored as `salary: {"YYYY-MM": amount}` in the same
   object; empty = `monthly_salary` from Payslip vs P&L. A set month shows "set for <Month>".
+- **Savings target box** (2026-12-03, owner): Finance Dashboard `#finDashSavings`,
+  `renderFinSavings` (from `renderFinNetWorth`), below Payday. Each tracked Debit
+  account's `current_balance` vs its target: bar (accent, green when reached), "N% ·
+  X to go", ₱ line. Defaults to the accounts named Savings, Vacation, Trading with no
+  target ("Set a target"). `#savingsModal` (pencil) ticks accounts + target in the
+  account's currency; stored `{items:[{account_id,target}]}` in localStorage
+  `tanaydana-savings-targets`, synced via ui_prefs `savings_targets`.
 - **👁 on the Finance Dashboard** (2026-12-03, owner: Show Balances was only on
   Accounts): `FIN_EYE_BTN` in the Net worth and Payday headers calls the same
   `toggleFinBalances` (PIN / Face ID via `finRevealVerify`); icon swaps on

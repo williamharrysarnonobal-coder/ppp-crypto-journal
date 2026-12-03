@@ -3994,6 +3994,20 @@ table.breakdown tbody tr{cursor:pointer;}
   .pay-plan-rows{display:flex;flex-direction:column;gap:8px;margin-top:12px;}
   .pay-plan-row{display:grid;grid-template-columns:minmax(0,1fr) 110px auto;gap:8px;align-items:center;}
   .pay-plan-row .drawer-danger-btn{padding:8px 10px;}
+  .fin-sav-list{display:flex;flex-direction:column;gap:14px;margin-top:6px;}
+  .fin-sav-top{display:flex;justify-content:space-between;align-items:baseline;gap:10px;}
+  .fin-sav-name{font-size:13.5px;font-weight:600;color:var(--ink);}
+  .fin-sav-val{font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:600;color:var(--win);text-align:right;font-variant-numeric:tabular-nums;}
+  .fin-sav-val em{font-style:normal;font-weight:500;color:var(--muted);}
+  .fin-sav-item > .fin-php-eq{text-align:right;}
+  .fin-sav-bar{position:relative;height:8px;margin-top:6px;border-radius:5px;background:var(--surface-2,rgba(255,255,255,.06));box-shadow:inset 0 1px 2px rgba(0,0,0,.45);overflow:hidden;}
+  .fin-sav-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:5px;background:var(--accent);box-shadow:0 0 8px color-mix(in srgb, var(--accent) 55%, transparent);transition:width .6s cubic-bezier(.22,.8,.3,1);}
+  .fin-sav-bar.done i{background:var(--win);}
+  .fin-sav-sub{margin-top:4px;font-size:11.5px;color:var(--muted);}
+  .fin-sav-sub b{color:var(--ink);}
+  .fin-sav-set{margin-top:6px;background:none;border:1px dashed var(--rule);color:var(--muted);border-radius:6px;padding:5px 10px;font-size:11.5px;cursor:pointer;}
+  .sav-row{display:grid;grid-template-columns:auto minmax(0,1fr) 120px;gap:10px;align-items:center;font-size:13px;color:var(--ink);}
+  .sav-row small{color:var(--muted);}
   .pay-sal-row{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:8px;align-items:center;font-size:13px;color:var(--ink);}
   .fin-nw-hist-note{font-size:12px;font-weight:500;color:var(--muted);font-family:var(--font-ui);margin-left:auto;}
   .fin-nw-hist-note .fin-balance{font-weight:700;font-family:'IBM Plex Mono',monospace;}
