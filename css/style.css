@@ -4483,11 +4483,12 @@ table.breakdown tbody tr{cursor:pointer;}
   padding:3px 8px;
   box-shadow:0 3px 8px rgba(0,0,0,.4);
 }
-.account-progress-zero{
-  position:absolute;top:31px;left:var(--z,0%);width:2px;height:16px;z-index:3;
-  transform:translate(-50%,-50%);border-radius:1px;background:var(--ink);opacity:.75;
+.account-progress-bar.neg .account-progress-dd{
+  border:1.5px solid var(--loss);color:var(--loss);background:var(--surface-2);
+  font:700 9px 'IBM Plex Mono',monospace;letter-spacing:-.02em;
 }
-.account-progress-bar.neg .account-progress-fill::after{animation-direction:reverse;}
+.account-progress-bar.neg .account-progress-dd::before,
+.account-progress-bar.neg .account-progress-dd::after{display:none;}
 .account-progress-pct::after{
   content:'';position:absolute;top:100%;left:50%;
   transform:translateX(-50%);

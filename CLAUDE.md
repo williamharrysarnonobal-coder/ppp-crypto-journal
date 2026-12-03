@@ -693,10 +693,11 @@ find/replace, try the LF form, then the CRLF form.
   Dashboard greeting, `_paydayChip` / `PAYDAY_DOM = 26` — "payday in N days",
   "tomorrow", "today 🎉"; green within 3 days. Shows even with fewer than 3 trades.
 - **Account card bar when negative** (2026-12-03, owner: "nasa 0 padin… red bar sa
-  left"): plPct < 0 renders `.account-progress-bar.missed.neg` — the bar spans
-  −Max DD … +target, a `.account-progress-zero` tick at dd/(dd+target), red fill
-  from the knob to the zero, bubble = account % ("−1.5%", was "−19%" of target),
-  label adds "N% left before Max DD X%". No Max DD set → loss side = target width.
+  left"; owner then PICKED "Hiwalay na pulang bar" over a centred zero): plPct < 0
+  renders `.account-progress-bar.missed.neg` — a red bar from the LEFT whose width is
+  loss ÷ Max DD, end cap = red ring with the Max DD number (no trophy while down),
+  bubble = account % ("−1.5%", was "−19%" of target), label "Down 1.5% · 8.5% left
+  before Max DD 10%". No Max DD set → scaled to the target %.
 - **Trade Journals Profit/Loss = net** (2026-12-03, owner: trade 326 showed $21 in the
   table but −$53.95 when opened): `_journalCellValue('profit_loss')` now shows
   `netPnl` (gross − fee), same as the View header; hover (`_plBreakdown`) gives

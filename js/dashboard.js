@@ -27786,17 +27786,14 @@ function accountCardHTML(a){
           const tgt = Number(a.profit_target_pct);
           const ddRaw = Number(a.max_total_drawdown_pct);
           const dd = ddRaw > 0 ? ddRaw : tgt;
-          const z = dd / (dd + tgt) * 100;
-          const lossFrac = Math.min(1, -plPct / dd);
-          const k = z * (1 - lossFrac);
+          const k = Math.min(1, -plPct / dd) * 100;
           const left = Math.max(0, dd + plPct);
           balanceHTML += `
-          <div class="account-progress-bar missed neg"><div class="account-progress-fill" style="left:${k.toFixed(1)}%;width:${(z - k).toFixed(1)}%;"></div>
-            <i class="account-progress-zero" style="--z:${z.toFixed(1)}%"></i>
+          <div class="account-progress-bar missed neg"><div class="account-progress-fill" style="width:${k.toFixed(1)}%;"></div>
             <u class="account-progress-knob" style="--p:${k.toFixed(1)}%"></u>
             <b class="account-progress-pct" style="--p:${k.toFixed(1)}%">−${Math.abs(plPct).toFixed(1)}%</b>
-            <span class="account-progress-end">${_GOAL_TROPHY}</span></div>
-          <div class="account-progress-label">−${Math.abs(plPct).toFixed(1)}% of ${a.profit_target_pct}% target${ddRaw > 0 ? ` · ${left.toFixed(1)}% left before Max DD ${ddRaw}%` : ''}</div>
+            <span class="account-progress-end account-progress-dd" title="${ddRaw > 0 ? `Max DD ${ddRaw}%` : `−${tgt}%`}">${ddRaw > 0 ? ddRaw : tgt}</span></div>
+          <div class="account-progress-label">Down ${Math.abs(plPct).toFixed(1)}%${ddRaw > 0 ? ` · ${left.toFixed(1)}% left before Max DD ${ddRaw}%` : ` · ${tgt}% target`}</div>
         `;
         } else
         balanceHTML += `
