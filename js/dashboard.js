@@ -11370,7 +11370,8 @@ function renderFinPayday(){
       ${b.items.map(i => row(escapeHtml(i.name), i.amount, 'minus')).join('')}
     </div>
     <div class="fin-pay-left ${b.left < 0 ? 'is-neg' : ''}"><span>Left after payday</span><b>${b.left < 0 ? '−' : ''}${m(b.left)}</b></div>
-    <div class="fin-pay-next">Next: ${dLabel(nx.payday)} · ${mLabel(nx.card.month)} card ${nxSoFar ? 'so far ' : ''}${m(nx.card.total)} → <b class="${nx.left < 0 ? 'neg' : 'pos'}">${nx.left < 0 ? '−' : ''}${m(nx.left)}</b> left</div>`;
+    <div class="fin-pay-next">Next payday, ${dLabel(nx.payday)}: about <b class="${nx.left < 0 ? 'neg' : 'pos'}">${nx.left < 0 ? '−' : ''}${m(nx.left)}</b> left
+      <small>Takes off the ${mLabel(nx.card.month)} card bill, ${m(nx.card.total)}${nxSoFar ? ' so far. It grows as you use the card this month' : ''}.</small></div>`;
 }
 function openPaydayPlanModal(){
   const box = document.getElementById('paydayPlanRows');
