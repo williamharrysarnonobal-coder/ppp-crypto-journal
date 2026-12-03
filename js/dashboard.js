@@ -2861,6 +2861,19 @@ function _greetChips(){
   return out;
 }
 
+const PAYDAY_DOM = 26;
+function _paydayChip(now){
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  if(today.getDate() === PAYDAY_DOM)
+    return { k: 'payday', v: 'today 🎉', tone: 'good', tip: 'Salary lands today, the 26th.' };
+  let next = new Date(today.getFullYear(), today.getMonth(), PAYDAY_DOM);
+  if(next < today) next = new Date(today.getFullYear(), today.getMonth() + 1, PAYDAY_DOM);
+  const days = Math.round((next - today) / 86400000);
+  const when = next.toLocaleString('en-GB', { day: 'numeric', month: 'short' });
+  return { k: 'payday in', v: days === 1 ? 'tomorrow' : days + ' days', tone: days <= 3 ? 'good' : '',
+    tip: `Next salary: ${when}. Paid every 26th.` };
+}
+
 function renderDashGreeting(){
   const box = document.getElementById('dashGreet');
   const hiEl = document.getElementById('dashGreetHi');
@@ -2881,6 +2894,8 @@ function renderDashGreeting(){
 
   if(chipEl){
     const chips = _greetChips();
+    const pay = _paydayChip(new Date());
+    if(pay) chips.unshift(pay);
     chipEl.innerHTML = chips.map(c => `
       <span class="greet-chip ${c.tone || ''}" title="${escapeHtml(c.tip || '')}">
         <em>${escapeHtml(c.k)}</em><b>${escapeHtml(c.v)}</b></span>`).join('');

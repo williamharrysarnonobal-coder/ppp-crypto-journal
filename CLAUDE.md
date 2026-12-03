@@ -689,6 +689,12 @@ find/replace, try the LF form, then the CRLF form.
   list, so `_fcRefresh` updates every copy and edit Save reads `_fcEditVal`
   (what was typed), not the first textarea. Oldest Diary is 2026-07-10, so the
   first memory appears 2027-07-10.
+- **Payday countdown** (2026-12-03, owner: "sahod namin every 26"): first chip in the
+  Dashboard greeting, `_paydayChip` / `PAYDAY_DOM = 26` — "payday in N days",
+  "tomorrow", "today 🎉"; green within 3 days. Shows even with fewer than 3 trades.
+- **Menu drawer scroll lock** (2026-12-03): the phone menu (`.sidebar.mobile-open`)
+  and the trade drawer (`.drawer-overlay.open`) join the `html:has(...)` overflow lock;
+  the sidebar uses `100dvh` + `overscroll-behavior:contain` so it scrolls on its own.
 - **Full-app sweep** (2026-12-01): headless sweep of all 26 views at 390 and
   1366 (NaN/undefined/Infinity/[object/"$-" text, horizontal overflow, broken
   images, JS errors), every visible button clicked (558) plus every button
