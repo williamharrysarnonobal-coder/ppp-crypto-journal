@@ -692,6 +692,9 @@ find/replace, try the LF form, then the CRLF form.
 - **Payday countdown** (2026-12-03, owner: "sahod namin every 26"): first chip in the
   Dashboard greeting, `_paydayChip` / `PAYDAY_DOM = 26` — "payday in N days",
   "tomorrow", "today 🎉"; green within 3 days. Shows even with fewer than 3 trades.
+- **Account card bar green when up** (2026-12-03, owner: "green kapag positive"): any
+  plPct > 0 below target uses tone `up` (`--gt: var(--win)`), not the gold `_goalTone`
+  ramp; reached = `hit`, negative = red bar (below).
 - **Equity curve months** (2026-12-03, owner: "walang date… lagay don month?"): the x
   axis always shows (was hidden at ≥25 trades) with only the first trade of each month
   labelled ("Jun", "Jul"…, year added on Jan when the range spans years); tooltip has

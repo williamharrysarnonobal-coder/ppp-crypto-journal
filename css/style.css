@@ -2146,6 +2146,7 @@ table.breakdown tbody tr{cursor:pointer;}
   .account-progress-bar{position:relative;height:22px;margin-bottom:4px;}
 
   .account-progress-bar.hit{--gt:var(--win);}
+  .account-progress-bar.up{--gt:var(--win);}
   .account-progress-bar.close{--gt:color-mix(in srgb, var(--win) 58%, var(--accent));}
   .account-progress-bar.now{--gt:var(--accent);}
   .account-progress-bar.low{--gt:color-mix(in srgb, var(--accent) 62%, var(--muted));}

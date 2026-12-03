@@ -51,7 +51,7 @@ console.log('   5.2% sa 8% target -> pill ' + pill(h) + ', lapad ' + width(h) + 
 check('may pill na ngayon', pill(h), '65%');
 check('sumusunod ito sa hangganan ng fill', /--p:65\.0%/.test(h), true);
 check('trophy pa rin ang dulo', /account-progress-end">\s*<svg/.test(h), true);
-check('gold habang paakyat', tone(h), 'now');
+check('berde kapag positibo (owner 2026-12-03)', tone(h), 'up');
 
 console.log('\n2. KAPAG NAABOT NA ANG TARGET\n');
 h = bar(8, 9.6);

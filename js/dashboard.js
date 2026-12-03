@@ -27780,7 +27780,7 @@ function accountCardHTML(a){
         // 74% na papalapit sa target nito ay hindi pula — malapit na iyon.
         // Buhay ang account, kaya hindi ito kailanman "past" at hindi kailanman
         // nagiging pula sa pagiging mabagal, pagbaba lang.
-        const tone = _goalTone(plPct, a.profit_target_pct, {});
+        const tone = reached ? _goalTone(plPct, a.profit_target_pct, {}) : (plPct > 0 ? 'up' : _goalTone(plPct, a.profit_target_pct, {}));
         /* Dalawang numero ulit: ang bula ay naglalarawan sa kinaroroonan ng
            bar, ang end cap ay sa totoong resulta. Ang isang account na lugi ay
            may 0% na bar at dating "-23%" na bula sa itaas ng isang knob na
