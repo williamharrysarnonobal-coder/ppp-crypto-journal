@@ -11296,6 +11296,7 @@ function renderFinCardPayments(){
   });
 }
 
+const FIN_EYE_BTN = `<button type="button" class="panel-share fin-eye-btn" title="Show or hide balances" aria-label="Show or hide balances" onclick="event.stopPropagation(); toggleFinBalances()"><svg class="eye-on" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg><svg class="eye-off" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94"/><path d="M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19"/><line x1="1" y1="1" x2="23" y2="23"/></svg></button>`;
 const PAYDAY_PLAN_LS = 'tanaydana-payday-plan';
 const PAYDAY_PLAN_DEFAULT = [
   { name: 'Housing', amount: 1000 },
@@ -11362,7 +11363,7 @@ function renderFinPayday(){
   const nxSoFar = nx.card.month.getFullYear() === thisMonth.getFullYear() && nx.card.month.getMonth() === thisMonth.getMonth();
   el.innerHTML = `
     <div class="fin-networth-label">Payday ${when}<span class="fin-pay-date">${dLabel(b.payday)}</span>
-      <button type="button" class="panel-share" title="Edit the fixed deductions" aria-label="Edit payday deductions" onclick="event.stopPropagation(); openPaydayPlanModal()"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button></div>
+      ${FIN_EYE_BTN}<button type="button" class="panel-share" title="Edit the fixed deductions" aria-label="Edit payday deductions" onclick="event.stopPropagation(); openPaydayPlanModal()"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button></div>
     <div class="fin-pay-rows">
       ${row('Salary', b.salary, 'plus', b.salaryCustom ? `set for ${mLabel(b.payday)}` : '')}
       ${row('Credit card', b.card.total, 'minus', `${mLabel(b.card.month)} bill${b.card.missing ? ' · some cards need an exchange rate' : ''}`)}
@@ -11447,7 +11448,7 @@ function _finNetWorthHtml(){
   const altVal = d.converted ? _finConvert(d.total, d.main, alt) : null;
   if(altVal != null) head += `<div class="fin-networth-alt"><span class="fin-networth-approx">≈</span> <span class="fin-balance">${finMoney(altVal, alt)}</span></div>`;
   return `
-    <div class="fin-networth-label" title="All accounts, right now — not affected by the Year / Month or account filter">Net worth today<button type="button" class="panel-share" title="Share as an image" aria-label="Share Net worth today" onclick="event.stopPropagation(); sharePanel(this.closest('.fin-networth'), this.parentElement)">${PANEL_SHARE_ICON}</button></div>
+    <div class="fin-networth-label" title="All accounts, right now — not affected by the Year / Month or account filter">Net worth today${FIN_EYE_BTN}<button type="button" class="panel-share" title="Share as an image" aria-label="Share Net worth today" onclick="event.stopPropagation(); sharePanel(this.closest('.fin-networth'), this.parentElement)">${PANEL_SHARE_ICON}</button></div>
     <div class="fin-networth-value${negative ? ' is-neg' : ''}">${head}</div>
     <div class="fin-networth-parts">
       <span>Cash <span class="fin-balance">${list(d.cash)}</span></span>

@@ -3972,7 +3972,11 @@ table.breakdown tbody tr{cursor:pointer;}
   .fin-networth-debt{color:var(--loss);font-weight:600;}
   .fin-networth-rate{margin-top:6px;font-size:11px;color:var(--muted);}
   .fin-pay-date{margin-left:8px;color:var(--ink);letter-spacing:.04em;}
-  .fin-pay .panel-share{margin-left:auto;}
+  .fin-networth-label .fin-eye-btn{margin-left:auto;}
+  .fin-networth-label .fin-eye-btn + .panel-share{margin-left:4px;}
+  .fin-eye-btn .eye-off{display:none;}
+  body.fin-balances-hidden .fin-eye-btn .eye-on{display:none;}
+  body.fin-balances-hidden .fin-eye-btn .eye-off{display:inline;}
   .fin-pay-rows{display:flex;flex-direction:column;gap:6px;margin-top:6px;}
   .fin-pay-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:13px;color:var(--ink);}
   .fin-pay-row small{display:block;font-size:11px;color:var(--muted);}

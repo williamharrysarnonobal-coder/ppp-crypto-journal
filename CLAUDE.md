@@ -702,6 +702,10 @@ find/replace, try the LF form, then the CRLF form.
   Salary per payday (owner: "baka maiba iba"): the modal has a Salary box for the
   coming and the next payday, stored as `salary: {"YYYY-MM": amount}` in the same
   object; empty = `monthly_salary` from Payslip vs P&L. A set month shows "set for <Month>".
+- **👁 on the Finance Dashboard** (2026-12-03, owner: Show Balances was only on
+  Accounts): `FIN_EYE_BTN` in the Net worth and Payday headers calls the same
+  `toggleFinBalances` (PIN / Face ID via `finRevealVerify`); icon swaps on
+  `body.fin-balances-hidden`.
 - **Real-data sweep fixes** (2026-12-03): Weekly/Monthly/Yearly review Win rate now
   uses `_winRateOf` (BE out, same as the Dashboard KPI; was 36% vs 37.8%); Command
   Center P&L has thousands separators; Daily Plan phone calendar hides `.dp-phc`
