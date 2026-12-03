@@ -706,7 +706,7 @@ find/replace, try the LF form, then the CRLF form.
   Finance Dashboard `#finDashSavings`, `renderFinSavings` (from `renderFinNetWorth`),
   below Payday. Each tracked Debit account's `current_balance` vs its goal, drawn with
   the SAME bar as My Accounts (owner asked): `.account-progress-bar` up/hit, knob, %
-  bubble, trophy cap (reached → % in the cap), "X to go", ₱ line. Under it a ✦
+  bubble, trophy cap (reached → % in the cap), "X to go", ₱ line for BOTH balance and goal ("≈ ₱A of ₱B", owner). Under it a ✦
   estimate (`_savingsEstimate`, plain math, no AI call): pace = balance change over the
   last ≤90 days (`_savingsBalanceAt` undoes later txns, same rules as Net worth over
   time) → "reach it around <Month Year>, about N months"; falling/flat → "won't get

@@ -11488,7 +11488,12 @@ function renderFinSavings(){
     return `<div class="fin-sav-item">
       <div class="fin-sav-top"><span class="fin-sav-name">${escapeHtml(acc.account_name)}</span>
         <span class="fin-sav-val">${m(bal, cur)}${target ? ` <em>of ${m(target, cur)}</em>` : ''}</span></div>
-      ${_finPhpLine(bal, cur, true)}
+      ${(() => {
+        if(cur === 'PHP') return '';
+        const pb = _finConvert(bal, cur, 'PHP'), pt = target ? _finConvert(target, cur, 'PHP') : null;
+        if(pb == null) return '';
+        return `<span class="fin-php-eq">≈ <span class="fin-balance">${finMoney(pb, 'PHP')}</span>${pt != null ? ` of <span class="fin-balance">${finMoney(pt, 'PHP')}</span>` : ''}</span>`;
+      })()}
       ${target ? `<div class="account-progress-bar ${done ? 'hit' : 'up'} fin-sav-bar"><div class="account-progress-fill" style="width:${w.toFixed(1)}%;"></div>
             ${done ? '' : `<u class="account-progress-knob" style="--p:${w.toFixed(1)}%"></u><b class="account-progress-pct" style="--p:${w.toFixed(1)}%">${Math.floor(pct)}%</b>`}
             <span class="account-progress-end">${done ? `${Math.floor(pct)}%` : _GOAL_TROPHY}</span></div>
