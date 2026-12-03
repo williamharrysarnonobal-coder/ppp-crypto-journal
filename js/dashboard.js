@@ -2099,9 +2099,8 @@ function applyFilters(){
 // profit_loss is stored GROSS (matches the broker's raw "Realized P&L",
 // fee not yet subtracted) — anywhere "how much did I actually make" is
 // shown as a total/average/chart value, use this instead of raw
-// profit_loss so fees are always accounted for. Per-row Profit/Loss table
-// cells intentionally still show the raw gross field (labeled as such,
-// with Fee as its own separate column) — this is only for aggregates.
+// profit_loss so fees are always accounted for. The Trade Journals
+// Profit/Loss cell shows net too (2026-12-03), with gross + fee on hover.
 function netPnl(t){
   return (Number(t?.profit_loss) || 0) - (Number(t?.fee) || 0);
 }
@@ -16843,6 +16842,12 @@ async function downloadJournalCsv(){
   showToast(`Downloaded ${rows.length} trade${rows.length === 1 ? '' : 's'}`);
 }
 
+function _plBreakdown(row){
+  const g = parseFloat(row.profit_loss), f = Number(row.fee) || 0;
+  if(isNaN(g)) return '';
+  return f ? `After fees. Before fees ${fmtMoney(g)} · fees ${_usd(Math.abs(f))}` : 'No fees on this trade';
+}
+
 function _journalCellValue(row, key){
   if(key === 'no') return _tradeNo(row);
   if(key === 'trade_quality') return _tradeQuality(row) || '—';
@@ -16873,7 +16878,7 @@ function _journalCellValue(row, key){
 
   if(key === 'profit_loss'){
     const num = parseFloat(v);
-    return isNaN(num) ? v : fmtMoney(num);
+    return isNaN(num) ? v : fmtMoney(netPnl(row));
   }
   if(key === 'fee'){
     const num = parseFloat(v);
@@ -17710,12 +17715,13 @@ function renderJournalTable(){
             const clean = tags.filter(t => _tagKind(t) === 'sentinel');
             return `<td data-clean="${escapeHtml(clean.join(', '))}" data-broke="${escapeHtml(broke.join(', '))}" data-notes="${escapeHtml(notes.join(', '))}" data-mistakes="${escapeHtml(mistakesTxt)}" onmouseenter="showRulesTooltip(event)" onmouseleave="hideRulesTooltip()">${colored}</td>`;
           }
+          if(c.key === 'profit_loss') return `<td title="${escapeHtml(_plBreakdown(r))}">${colored}</td>`;
           return `<td title="${String(r[c.key]||'').replace(/"/g,'&quot;')}">${colored}</td>`;
         }
         if(c.key === 'profit_loss'){
           const num = parseFloat(r.profit_loss);
-          const cls = !isNaN(num) ? (num>=0?'pos':'neg') : '';
-          return `<td class="${cls}">${val}</td>`;
+          const cls = !isNaN(num) ? (netPnl(r)>=0?'pos':'neg') : '';
+          return `<td class="${cls}" title="${escapeHtml(_plBreakdown(r))}">${val}</td>`;
         }
         return `<td title="${String(r[c.key]||'').replace(/"/g,'&quot;')}">${val}</td>`;
       }).join('')}
