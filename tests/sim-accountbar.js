@@ -97,7 +97,7 @@ console.log('\n5. PAREHO NG TATLONG IBANG BAR\n');
 // numerong lalabas sa isa — 'yon mismo ang nangyari dito.
 const caps = (js.match(/(cal-goal-end|yo-bar-end|account-progress-end)">\$\{[^}]*\?/g) || []).length;
 console.log('   ' + caps + ' na end cap ang may kondisyon');
-check('apat na bar ang sumusunod', caps, 4);
+check('lima na bar ang sumusunod (pati Savings goal)', caps, 5);
 /* Dating binibilang nito ang mga clamp at umaasa ng eksaktong apat. Naging
    walo nang idagdag ang hugis ng slider: ang apat na orihinal ay nandiyan pa
    rin at may apat na override sa dulo ng file na siyang nananaig. Tama ang
