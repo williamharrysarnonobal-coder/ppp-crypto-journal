@@ -11358,7 +11358,8 @@ function renderFinPayday(){
   const dLabel = d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
   const mLabel = d => d.toLocaleDateString('en-US', { month: 'long' });
   const m = v => `<span class="fin-balance">${finMoney(Math.abs(v), b.cur)}</span>`;
-  const row = (label, v, cls, sub) => `<div class="fin-pay-row ${cls || ''}"><span>${label}${sub ? `<small>${sub}</small>` : ''}</span><b>${cls === 'minus' ? '−' : ''}${m(v)}</b></div>`;
+  const php = (v, signed) => { const h = _finPhpLine(Math.abs(v), b.cur, true); return signed && v < 0 ? h.replace('≈ ', '≈ −') : h; };
+  const row = (label, v, cls, sub) => `<div class="fin-pay-row ${cls || ''}"><span>${label}${sub ? `<small>${sub}</small>` : ''}</span><b><span>${cls === 'minus' ? '−' : ''}${m(v)}</span>${php(v)}</b></div>`;
   const thisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
   const nxSoFar = nx.card.month.getFullYear() === thisMonth.getFullYear() && nx.card.month.getMonth() === thisMonth.getMonth();
   el.innerHTML = `
@@ -11369,8 +11370,8 @@ function renderFinPayday(){
       ${row('Credit card', b.card.total, 'minus', `${mLabel(b.card.month)} bill${b.card.missing ? ' · some cards need an exchange rate' : ''}`)}
       ${b.items.map(i => row(escapeHtml(i.name), i.amount, 'minus')).join('')}
     </div>
-    <div class="fin-pay-left ${b.left < 0 ? 'is-neg' : ''}"><span>Left after payday</span><b>${b.left < 0 ? '−' : ''}${m(b.left)}</b></div>
-    <div class="fin-pay-next">Next payday, ${dLabel(nx.payday)}: about <b class="${nx.left < 0 ? 'neg' : 'pos'}">${nx.left < 0 ? '−' : ''}${m(nx.left)}</b> left
+    <div class="fin-pay-left ${b.left < 0 ? 'is-neg' : ''}"><span>Left after payday</span><b><span>${b.left < 0 ? '−' : ''}${m(b.left)}</span>${php(b.left, true)}</b></div>
+    <div class="fin-pay-next">Next payday, ${dLabel(nx.payday)}: about <b class="${nx.left < 0 ? 'neg' : 'pos'}">${nx.left < 0 ? '−' : ''}${m(nx.left)}</b> left ${php(nx.left, true)}
       <small>Takes off the ${mLabel(nx.card.month)} card bill, ${m(nx.card.total)}${nxSoFar ? ' so far. It grows as you use the card this month' : ''}.</small></div>`;
 }
 function openPaydayPlanModal(){

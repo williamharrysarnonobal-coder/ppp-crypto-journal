@@ -3981,6 +3981,8 @@ table.breakdown tbody tr{cursor:pointer;}
   .fin-pay-row{display:flex;justify-content:space-between;align-items:baseline;gap:12px;font-size:13px;color:var(--ink);}
   .fin-pay-row small{display:block;font-size:11px;color:var(--muted);}
   .fin-pay-row b{font-family:'IBM Plex Mono',monospace;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap;}
+  .fin-pay-row b, .fin-pay-left b{display:flex;flex-direction:column;align-items:flex-end;}
+  .fin-pay-row b .fin-php-eq, .fin-pay-left b .fin-php-eq{font-size:11px;font-weight:500;color:var(--muted);}
   .fin-pay-row.plus b{color:var(--win);}
   .fin-pay-row.minus b{color:var(--loss);}
   .fin-pay-left{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-top:10px;padding-top:10px;border-top:1px solid var(--rule);font-size:13px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;}
