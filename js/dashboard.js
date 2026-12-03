@@ -11430,6 +11430,48 @@ function _savingsItems(){
   return list.map(i => ({ acc: FIN_ACCOUNTS.find(a => a.id === Number(i.account_id)), target: Number(i.target) > 0 ? Number(i.target) : null }))
     .filter(i => i.acc && i.acc.account_class !== 'Credit');
 }
+function _savingsBalanceAt(acc, endIso){
+  let bal = Number(acc.current_balance) || 0;
+  FIN_TXNS.forEach(t => {
+    if(!t.tx_date || t.tx_date <= endIso) return;
+    const amt = Number(t.amount) || 0;
+    if(t.account_id === acc.id){
+      if(t.tx_type === 'Income' || t.tx_type === 'Correction') bal -= amt;
+      else if(t.tx_type === 'Expense' || t.tx_type === 'Transfer') bal += amt;
+    }
+    if(t.tx_type === 'Transfer' && t.to_account_id === acc.id) bal -= amt;
+  });
+  return bal;
+}
+function _savingsPace(acc){
+  const mine = FIN_TXNS.filter(t => t.tx_date && (t.account_id === acc.id || t.to_account_id === acc.id)).map(t => t.tx_date).sort();
+  if(!mine.length) return null;
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  const first = new Date(mine[0] + 'T00:00:00');
+  const days = Math.min(90, Math.round((today - first) / 86400000));
+  if(days < 28) return null;
+  const from = new Date(today); from.setDate(from.getDate() - days);
+  const fromIso = _finIsoDay(from);
+  const change = (Number(acc.current_balance) || 0) - _savingsBalanceAt(acc, fromIso);
+  return { perMonth: change / days * 30.44, months: Math.max(1, Math.round(days / 30.44)) };
+}
+function _savingsEstimate(acc, bal, target, cur){
+  if(!target || bal >= target) return '';
+  const p = _savingsPace(acc);
+  const money = v => `<span class="fin-balance">${finMoney(Math.abs(v), cur)}</span>`;
+  const gap = target - bal;
+  if(!p) return 'Not enough history on this account yet to estimate when you reach it.';
+  const span = `the last ${p.months === 1 ? 'month' : p.months + ' months'}`;
+  if(p.perMonth < 1){
+    const need = gap / 6;
+    return `${p.perMonth < -1 ? `This account went down about ${money(p.perMonth)} a month over ${span}` : `This account barely moved over ${span}`}, so at this pace it won't get there. Putting in ${money(need)} a month reaches it in about 6 months.`;
+  }
+  const months = gap / p.perMonth;
+  const when = new Date(Date.now() + months * 30.44 * 86400000);
+  const whenTxt = when.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  const howLong = months < 1 ? 'less than a month' : months < 1.5 ? 'about a month' : `about ${Math.round(months)} months`;
+  return `You've been adding about ${money(p.perMonth)} a month over ${span}. At that pace you reach it around <b>${whenTxt}</b>, ${howLong} from now.`;
+}
 function renderFinSavings(){
   const el = document.getElementById('finDashSavings');
   if(!el) return;
@@ -11447,13 +11489,16 @@ function renderFinSavings(){
       <div class="fin-sav-top"><span class="fin-sav-name">${escapeHtml(acc.account_name)}</span>
         <span class="fin-sav-val">${m(bal, cur)}${target ? ` <em>of ${m(target, cur)}</em>` : ''}</span></div>
       ${_finPhpLine(bal, cur, true)}
-      ${target ? `<div class="fin-sav-bar ${done ? 'done' : ''}"><i style="width:${w.toFixed(1)}%"></i></div>
-        <div class="fin-sav-sub"><b>${Math.floor(pct)}%</b>${done ? ' · target reached 🎉' : ` · <span class="fin-balance">${finMoney(target - bal, cur)}</span> to go`}</div>`
-        : `<button type="button" class="fin-sav-set" onclick="openSavingsModal()">Set a target</button>`}
+      ${target ? `<div class="account-progress-bar ${done ? 'hit' : 'up'} fin-sav-bar"><div class="account-progress-fill" style="width:${w.toFixed(1)}%;"></div>
+            ${done ? '' : `<u class="account-progress-knob" style="--p:${w.toFixed(1)}%"></u><b class="account-progress-pct" style="--p:${w.toFixed(1)}%">${Math.floor(pct)}%</b>`}
+            <span class="account-progress-end">${done ? `${Math.floor(pct)}%` : _GOAL_TROPHY}</span></div>
+        <div class="fin-sav-sub">${done ? 'Goal reached 🎉' : `<span class="fin-balance">${finMoney(target - bal, cur)}</span> to go`}</div>
+        ${done ? '' : `<div class="fin-sav-est"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.9 5.8L20 10.7l-5 3.9 1.8 6.1L12 17.1 7.2 20.7 9 14.6 4 10.7l6.1-1.9z"/></svg><span>${_savingsEstimate(acc, bal, target, cur)}</span></div>`}`
+        : `<button type="button" class="fin-sav-set" onclick="openSavingsModal()">Set a goal</button>`}
     </div>`;
   }).join('');
   el.innerHTML = `
-    <div class="fin-networth-label">Savings target${FIN_EYE_BTN}<button type="button" class="panel-share" title="Choose accounts and targets" aria-label="Edit savings targets" onclick="event.stopPropagation(); openSavingsModal()"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button></div>
+    <div class="fin-networth-label">Savings goal${FIN_EYE_BTN}<button type="button" class="panel-share" title="Choose accounts and goals" aria-label="Edit savings goals" onclick="event.stopPropagation(); openSavingsModal()"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button></div>
     <div class="fin-sav-list">${rows || '<div class="fin-sav-sub">No account picked yet. Tap the pencil to choose.</div>'}</div>`;
 }
 function openSavingsModal(){
@@ -11465,7 +11510,7 @@ function openSavingsModal(){
   box.innerHTML = ordered.map(a => `
     <label class="sav-row"><input type="checkbox" class="sv-on" data-id="${a.id}" ${picked.has(a.id) ? 'checked' : ''}>
       <span>${escapeHtml(a.account_name)} <small>${escapeHtml(a.currency || '')}</small></span>
-      <input type="number" class="sv-target" data-id="${a.id}" min="0" step="0.01" inputmode="decimal" placeholder="Target" value="${picked.get(a.id) || ''}"></label>`).join('');
+      <input type="number" class="sv-target" data-id="${a.id}" min="0" step="0.01" inputmode="decimal" placeholder="Goal" value="${picked.get(a.id) || ''}"></label>`).join('');
   document.getElementById('savingsModal').classList.add('open');
 }
 function saveSavingsTargets(){

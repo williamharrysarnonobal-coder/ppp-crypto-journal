@@ -702,11 +702,17 @@ find/replace, try the LF form, then the CRLF form.
   Salary per payday (owner: "baka maiba iba"): the modal has a Salary box for the
   coming and the next payday, stored as `salary: {"YYYY-MM": amount}` in the same
   object; empty = `monthly_salary` from Payslip vs P&L. A set month shows "set for <Month>".
-- **Savings target box** (2026-12-03, owner): Finance Dashboard `#finDashSavings`,
-  `renderFinSavings` (from `renderFinNetWorth`), below Payday. Each tracked Debit
-  account's `current_balance` vs its target: bar (accent, green when reached), "N% ·
-  X to go", ₱ line. Defaults to the accounts named Savings, Vacation, Trading with no
-  target ("Set a target"). `#savingsModal` (pencil) ticks accounts + target in the
+- **Savings goal box** (2026-12-03, owner; called "Savings goal", NOT "target"):
+  Finance Dashboard `#finDashSavings`, `renderFinSavings` (from `renderFinNetWorth`),
+  below Payday. Each tracked Debit account's `current_balance` vs its goal, drawn with
+  the SAME bar as My Accounts (owner asked): `.account-progress-bar` up/hit, knob, %
+  bubble, trophy cap (reached → % in the cap), "X to go", ₱ line. Under it a ✦
+  estimate (`_savingsEstimate`, plain math, no AI call): pace = balance change over the
+  last ≤90 days (`_savingsBalanceAt` undoes later txns, same rules as Net worth over
+  time) → "reach it around <Month Year>, about N months"; falling/flat → "won't get
+  there… putting in X a month reaches it in about 6 months"; <28 days of history →
+  "not enough history". Defaults to the accounts named Savings, Vacation, Trading with
+  no goal ("Set a goal"). `#savingsModal` (pencil) ticks accounts + target in the
   account's currency; stored `{items:[{account_id,target}]}` in localStorage
   `tanaydana-savings-targets`, synced via ui_prefs `savings_targets`.
 - **👁 on the Finance Dashboard** (2026-12-03, owner: Show Balances was only on
