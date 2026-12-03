@@ -3987,6 +3987,7 @@ table.breakdown tbody tr{cursor:pointer;}
   .pay-plan-rows{display:flex;flex-direction:column;gap:8px;margin-top:12px;}
   .pay-plan-row{display:grid;grid-template-columns:minmax(0,1fr) 110px auto;gap:8px;align-items:center;}
   .pay-plan-row .drawer-danger-btn{padding:8px 10px;}
+  .pay-sal-row{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:8px;align-items:center;font-size:13px;color:var(--ink);}
   .fin-nw-hist-note{font-size:12px;font-weight:500;color:var(--muted);font-family:var(--font-ui);margin-left:auto;}
   .fin-nw-hist-note .fin-balance{font-weight:700;font-family:'IBM Plex Mono',monospace;}
   .fin-dash-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:var(--rule);border:1px solid var(--rule);border-radius:8px;overflow:hidden;margin-bottom:10px;}

@@ -11303,10 +11303,19 @@ const PAYDAY_PLAN_DEFAULT = [
   { name: 'Mama and Papa', amount: 1000 },
   { name: 'Savings', amount: 3000 }
 ];
-function _paydayPlan(){
+function _paydayStore(){
   let s = null;
   try{ s = JSON.parse(localStorage.getItem(PAYDAY_PLAN_LS) || 'null'); }catch(_){}
-  const items = s && Array.isArray(s.items) ? s.items : PAYDAY_PLAN_DEFAULT;
+  return s && typeof s === 'object' ? s : {};
+}
+function _paydayKey(d){ return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
+function _paydaySalary(payday){
+  const v = Number((_paydayStore().salary || {})[_paydayKey(payday)]);
+  return v > 0 ? { amount: v, custom: true } : { amount: Number(_salarySettings().monthly_salary) || 0, custom: false };
+}
+function _paydayPlan(){
+  const s = _paydayStore();
+  const items = Array.isArray(s.items) ? s.items : PAYDAY_PLAN_DEFAULT;
   return items.map(i => ({ name: String(i.name || '').trim(), amount: Math.round((Number(i.amount) || 0) * 100) / 100 }))
     .filter(i => i.name && i.amount > 0);
 }
@@ -11328,11 +11337,12 @@ function _paydayCardBill(payday, cur){
 }
 function _paydayBreakdown(payday){
   const cur = 'AED';
-  const salary = Number(_salarySettings().monthly_salary) || 0;
+  const sal = _paydaySalary(payday);
+  const salary = sal.amount;
   const card = _paydayCardBill(payday, cur);
   const items = _paydayPlan();
   const fixed = items.reduce((s, i) => s + i.amount, 0);
-  return { payday, cur, salary, card, items, left: salary - card.total - fixed };
+  return { payday, cur, salary, salaryCustom: sal.custom, card, items, left: salary - card.total - fixed };
 }
 function renderFinPayday(){
   const el = document.getElementById('finDashPayday');
@@ -11354,7 +11364,7 @@ function renderFinPayday(){
     <div class="fin-networth-label">Payday ${when}<span class="fin-pay-date">${dLabel(b.payday)}</span>
       <button type="button" class="panel-share" title="Edit the fixed deductions" aria-label="Edit payday deductions" onclick="event.stopPropagation(); openPaydayPlanModal()"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button></div>
     <div class="fin-pay-rows">
-      ${row('Salary', b.salary, 'plus')}
+      ${row('Salary', b.salary, 'plus', b.salaryCustom ? `set for ${mLabel(b.payday)}` : '')}
       ${row('Credit card', b.card.total, 'minus', `${mLabel(b.card.month)} bill${b.card.missing ? ' · some cards need an exchange rate' : ''}`)}
       ${b.items.map(i => row(escapeHtml(i.name), i.amount, 'minus')).join('')}
     </div>
@@ -11367,6 +11377,12 @@ function openPaydayPlanModal(){
   box.innerHTML = '';
   _paydayPlan().forEach(i => _paydayPlanAddRow(i.name, i.amount));
   if(!box.children.length) _paydayPlanAddRow('', '');
+  const now = new Date(), def = Number(_salarySettings().monthly_salary) || 0;
+  document.getElementById('paydaySalaryRows').innerHTML = [0, 1].map(o => {
+    const p = _paydayOn(now, o), s = _paydaySalary(p);
+    return `<label class="pay-sal-row"><span>${p.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}</span>
+      <input type="number" class="pp-sal" data-key="${_paydayKey(p)}" min="0" step="0.01" inputmode="decimal" placeholder="${def}" value="${s.custom ? s.amount : ''}"></label>`;
+  }).join('');
   document.getElementById('paydayPlanModal').classList.add('open');
 }
 function _paydayPlanAddRow(name, amount){
@@ -11382,7 +11398,12 @@ function savePaydayPlan(){
   const items = [...document.querySelectorAll('#paydayPlanRows .pay-plan-row')].map(r => ({
     name: r.querySelector('.pp-name').value.trim(), amount: Number(r.querySelector('.pp-amt').value) || 0
   })).filter(i => i.name && i.amount > 0);
-  try{ localStorage.setItem(PAYDAY_PLAN_LS, JSON.stringify({ items })); }catch(_){}
+  const salary = { ...(_paydayStore().salary || {}) };
+  document.querySelectorAll('#paydaySalaryRows .pp-sal').forEach(inp => {
+    const v = Number(inp.value);
+    if(v > 0) salary[inp.dataset.key] = Math.round(v * 100) / 100; else delete salary[inp.dataset.key];
+  });
+  try{ localStorage.setItem(PAYDAY_PLAN_LS, JSON.stringify({ items, salary })); }catch(_){}
   syncUIPrefsToProfile();
   document.getElementById('paydayPlanModal').classList.remove('open');
   renderFinPayday();
