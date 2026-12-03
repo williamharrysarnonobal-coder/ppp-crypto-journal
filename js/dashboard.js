@@ -1041,6 +1041,7 @@ async function initApp(){
   USER_ACCESS_TOKEN = session.access_token;
   CURRENT_USER_EMAIL = session.user?.email || null;
   CURRENT_USER_ID = session.user?.id || null;
+  if(typeof recordAppVisit === 'function') recordAppVisit();
 
   try{
     const res = await fetch(`${SUPABASE_URL}/rest/v1/user_access?select=role,status,disabled_features`, {
@@ -9272,13 +9273,15 @@ setInterval(() => { runReminders(); recordAppVisit(); }, 60000);
    binuksan ang app (app_visits, kahit anong device); ang duplicate ay
    binabalewala ng database. Isang beses lang sinusubukan bawat araw sa device
    na ito, at tinitingnan ulit kada minuto para sa paglipas ng hatinggabi. */
-let APP_VISITS = [];
+let APP_VISITS = (() => { try{ const v = JSON.parse(localStorage.getItem('tanaydana-visits') || '[]'); return Array.isArray(v) ? v : []; }catch(e){ return []; } })();
+let _visitBusy = false, _visitFresh = false;
 async function recordAppVisit(){
-  if(typeof USER_ACCESS_TOKEN === 'undefined' || !USER_ACCESS_TOKEN) return;
+  if(typeof USER_ACCESS_TOKEN === 'undefined' || !USER_ACCESS_TOKEN || _visitBusy) return;
   const today = _dpIso(new Date());
   let done = null;
   try{ done = localStorage.getItem('tanaydana-visit'); }catch(e){}
-  if(done === today && APP_VISITS.includes(today)) return;
+  if(_visitFresh && done === today && APP_VISITS.includes(today)) return;
+  _visitBusy = true;
   try{
     const res = await fetch(`${SUPABASE_URL}/rest/v1/app_visits?on_conflict=user_id,visit_date`, {
       method: 'POST',
@@ -9291,11 +9294,14 @@ async function recordAppVisit(){
     const got = await fetch(`${SUPABASE_URL}/rest/v1/app_visits?select=visit_date&order=visit_date.desc&limit=1000`, {
       headers: { "apikey": SUPABASE_KEY, "Authorization": `Bearer ${USER_ACCESS_TOKEN}` }
     });
-    if(got.ok) APP_VISITS = (await got.json()).map(r => r.visit_date);
+    if(got.ok){ APP_VISITS = (await got.json()).map(r => r.visit_date); _visitFresh = true; }
     if(!APP_VISITS.includes(today)) APP_VISITS.push(today);
+    try{ localStorage.setItem('tanaydana-visits', JSON.stringify(APP_VISITS)); }catch(e){}
+    COMPUTED_CHALLENGES = [];
     if(typeof currentView !== 'undefined' && currentView === 'challenges' && typeof renderChallenges === 'function') renderChallenges();
-    if(typeof currentView !== 'undefined' && currentView === 'profile' && typeof renderProfile === 'function'){ COMPUTED_CHALLENGES = []; renderProfile(); }
+    if(typeof currentView !== 'undefined' && currentView === 'profile' && typeof renderProfile === 'function') renderProfile();
   }catch(e){}
+  finally{ _visitBusy = false; }
 }
 setTimeout(recordAppVisit, 3000);
 

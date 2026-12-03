@@ -692,6 +692,11 @@ find/replace, try the LF form, then the CRLF form.
 - **Payday countdown** (2026-12-03, owner: "sahod namin every 26"): first chip in the
   Dashboard greeting, `_paydayChip` / `PAYDAY_DOM = 26` — "payday in N days",
   "tomorrow", "today 🎉"; green within 3 days. Shows even with fewer than 3 trades.
+- **Check-in streak shows at once** (2026-12-03, owner: "hindi agad lumalabas"):
+  `APP_VISITS` is seeded from localStorage `tanaydana-visits` at startup, and
+  `recordAppVisit` runs right in `initApp` (was only a 3 s timer, then every 60 s if
+  the token wasn't ready). One server fetch per page load (`_visitFresh`) keeps other
+  devices' days; after it `COMPUTED_CHALLENGES` is cleared so Profile recomputes.
 - **ARBAB compact phone header** (2026-12-03, owner: "hindi ko makita agad text box"):
   in mobile-mode the page sub is hidden and `.arbab-core` is a 2-row grid (44px reactor +
   state/link, chips below, ~100px tall); chat = `100dvh - 250px`, min 300. Probe: input
