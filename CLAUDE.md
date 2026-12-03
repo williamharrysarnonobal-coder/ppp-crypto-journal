@@ -692,6 +692,10 @@ find/replace, try the LF form, then the CRLF form.
 - **Payday countdown** (2026-12-03, owner: "sahod namin every 26"): first chip in the
   Dashboard greeting, `_paydayChip` / `PAYDAY_DOM = 26` — "payday in N days",
   "tomorrow", "today 🎉"; green within 3 days. Shows even with fewer than 3 trades.
+- **ARBAB compact phone header** (2026-12-03, owner: "hindi ko makita agad text box"):
+  in mobile-mode the page sub is hidden and `.arbab-core` is a 2-row grid (44px reactor +
+  state/link, chips below, ~100px tall); chat = `100dvh - 250px`, min 300. Probe: input
+  fully on screen at 390×844 and 390×664 without scrolling. Placeholder shortened.
 - **Menu drawer scroll lock** (2026-12-03): the phone menu (`.sidebar.mobile-open`)
   and the trade drawer (`.drawer-overlay.open`) join the `html:has(...)` overflow lock;
   the sidebar uses `100dvh` + `overscroll-behavior:contain` so it scrolls on its own.

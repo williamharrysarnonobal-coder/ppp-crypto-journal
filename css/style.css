@@ -6422,13 +6422,19 @@ body.mobile-mode .cmd-center .cmd-tile:first-child{grid-column:1 / -1;}
   .arbab-wave{display:none;}
   .arbab-chat{height:calc(100vh - 330px);height:calc(100dvh - 330px);min-height:420px;}
 }
-body.mobile-mode .arbab{grid-template-columns:1fr;height:auto;}
-body.mobile-mode .arbab-core{flex-direction:row;flex-wrap:wrap;justify-content:center;padding:14px;}
-body.mobile-mode .arbab-reactor{width:110px;height:110px;}
+body.mobile-mode .arbab{grid-template-columns:1fr;height:auto;gap:10px;}
 body.mobile-mode .arbab-wave{display:none;}
-/* dvh = the screen you actually see on iPhone (100vh is taller, so the chat
-   bottom sat under the Safari bar and the page scrolled instead of the chat). */
-body.mobile-mode .arbab-chat{height:calc(100vh - 330px);height:calc(100dvh - 330px);min-height:400px;}
+body.mobile-mode #view-arbab header.top{margin-bottom:10px;padding-bottom:0;border-bottom:0;}
+body.mobile-mode #view-arbab header.top h1{font-size:22px;}
+body.mobile-mode #view-arbab header.top .sub{display:none;}
+body.mobile-mode .arbab-core{display:grid;grid-template-columns:44px minmax(0,1fr);grid-template-rows:auto auto;column-gap:10px;row-gap:8px;align-items:center;padding:10px 12px;}
+body.mobile-mode .arbab-reactor{width:44px;height:44px;grid-row:1;grid-column:1;}
+body.mobile-mode .arbab-mono{display:none;}
+body.mobile-mode .arbab-state{grid-row:1;grid-column:2;font-size:11px;letter-spacing:.12em;text-align:left;align-self:start;margin-top:6px;}
+body.mobile-mode .arbab-link{grid-row:1;grid-column:2;font-size:10px;text-align:left;align-self:end;margin-bottom:6px;min-height:0;}
+body.mobile-mode .arbab-tools{grid-row:2;grid-column:1 / -1;justify-content:flex-start;margin-top:0;flex-wrap:nowrap;}
+body.mobile-mode .arbab-chip{padding:4px 10px;font-size:11px;}
+body.mobile-mode .arbab-chat{height:calc(100vh - 250px);height:calc(100dvh - 250px);min-height:300px;}
 @media (prefers-reduced-motion: reduce){.arbab-ticks,.arbab-ring-a,.arbab-ring-b,.arbab-orb,.arbab-wave i{animation:none !important;}}
 
 /* ================= HUD THEME (2026-11-26) =================
