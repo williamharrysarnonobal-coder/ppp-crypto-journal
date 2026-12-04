@@ -619,7 +619,10 @@ find/replace, try the LF form, then the CRLF form.
   `arbab_messages` (supabase_arbab.sql, run by the owner); the laptop watcher
   `arbab/wait-msg.cjs` (run by the Claude Code session) picks it up, Claude
   answers with `arbab/reply.cjs <file> [--progress]`; `arbab/beat.cjs` keeps
-  the status alive. `arbab_state` = beat_at / listen_at / seen_id → OFFLINE,
+  the status alive. Single instance (2026-12-04, two Claude sessions both
+  started them after a restart → doubled): `onlyOne(name)` in lib.cjs holds
+  `%TEMP%\arbab-<beat|wait-msg>.pid`; a second copy prints "already running"
+  and exits 0. `arbab_state` = beat_at / listen_at / seen_id → OFFLINE,
   ONLINE · STANDING BY, PROCESSING… (your message not answered), WORKING…
   (Claude busy). Tools read the service key from gitignored `bot_secrets.py`;
   `arbab/` is in `.assetsignore`, `arbab/uploads/` (attached images) is

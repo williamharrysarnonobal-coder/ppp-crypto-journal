@@ -45,4 +45,25 @@ async function downloadImage(storagePath) {
   return file;
 }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
-module.exports = { OWNER_ID, rest, setState, getState, downloadImage, sleep };
+function onlyOne(name) {
+  const file = path.join(require('node:os').tmpdir(), `arbab-${name}.pid`);
+  const alive = pid => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
+  for (let i = 0; i < 2; i++) {
+    try {
+      fs.writeFileSync(file, String(process.pid), { flag: 'wx' });
+      const release = () => { try { if (fs.readFileSync(file, 'utf8') === String(process.pid)) fs.unlinkSync(file); } catch {} };
+      process.on('exit', release);
+      for (const sig of ['SIGINT', 'SIGTERM', 'SIGBREAK', 'SIGHUP']) process.on(sig, () => process.exit(0));
+      return;
+    } catch {
+      const pid = Number(fs.readFileSync(file, 'utf8')) || 0;
+      if (pid && pid !== process.pid && alive(pid)) {
+        console.log(`ARBAB ${name} is already running (pid ${pid}) in another session. Nothing to do; this copy exited.`);
+        process.exit(0);
+      }
+      try { fs.unlinkSync(file); } catch {}
+    }
+  }
+}
+
+module.exports = { OWNER_ID, rest, setState, getState, downloadImage, sleep, onlyOne };

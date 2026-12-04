@@ -2,7 +2,8 @@
 // Every 3 s it marks "listening" (Claude is free) and checks for new messages
 // from William; on the first one it prints them (with any attached image saved
 // locally) and exits, so Claude answers with reply.cjs and starts it again.
-const { OWNER_ID, rest, setState, getState, downloadImage, sleep } = require('./lib.cjs');
+const { OWNER_ID, rest, setState, getState, downloadImage, sleep, onlyOne } = require('./lib.cjs');
+onlyOne('wait-msg');
 const { execFile } = require('node:child_process');
 const path = require('node:path');
 // Voice messages (2026-11-26): voice-<time>-<en|tl>.<ext> → Whisper text,
