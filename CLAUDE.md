@@ -329,6 +329,10 @@ find/replace, try the LF form, then the CRLF form.
   Storage after the save; closing with unsaved photos asks first. `photos` is
   sent only when photos changed, so saves still work before the column
   exists. Deleting the day deletes its photos. Calendar cell shows 📷N.
+  Paste too (2026-12-04): Ctrl+V anywhere in `#dpModal` with an image adds it
+  (text pastes pass through), and a "Paste" tile (`pasteDpPhotos`, shown only
+  when `navigator.clipboard.read` exists) for phones; both go through
+  `_dpAddFiles` like Add photos.
   **Since 2026-11-30 new photos go to the owner's Google Drive** (not
   Supabase): path `gd:<fileId>` in `Tanaydana Memories/<YYYY-MM>`. Google
   Cloud project `tanaydana` on the owner's personal Gmail, OAuth "External /

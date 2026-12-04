@@ -5326,6 +5326,8 @@ body.mobile-mode #view-trade select.tp-inl,body.mobile-mode #view-trade input.tp
   color:var(--muted);font-size:12px;cursor:pointer;}
 .dp-ph-add:hover,.dp-ph-add:focus-within{border-color:var(--accent);color:var(--accent);}
 .dp-ph-add input{position:absolute;width:1px;height:1px;opacity:0;}
+button.dp-ph-paste{background:none;font:inherit;font-size:12px;width:100%;}
+.dp-ph-paste .dp-ph-plus{font-size:20px;}
 .dp-ph-plus{font-size:24px;line-height:1;}
 .dp-ph.locked img{visibility:hidden;}
 .dp-ph.locked::after{content:'🔒';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:18px;opacity:.6;}

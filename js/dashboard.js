@@ -34052,7 +34052,9 @@ function renderDpPhotos(){
       <button type="button" class="dp-ph-x" aria-label="Remove photo ${i + 1}" onclick="removeDpPhoto(${i})">✕</button>
       ${x.blob ? '<span class="dp-ph-new">not saved</span>' : ''}</div>`).join('')
     + `<label class="dp-ph-add"><input type="file" accept="image/*" multiple onchange="addDpPhotos(this)">
-        <span class="dp-ph-plus">+</span><span>${n ? 'Add more' : 'Add photos'}</span></label>`;
+        <span class="dp-ph-plus">+</span><span>${n ? 'Add more' : 'Add photos'}</span></label>`
+    + (navigator.clipboard && navigator.clipboard.read ? `<button type="button" class="dp-ph-add dp-ph-paste" onclick="pasteDpPhotos()">
+        <span class="dp-ph-plus">⧉</span><span>Paste</span></button>` : '');
   // Mga nasa Drive pero walang Google token: isang "Show photos" na tap.
   const needG = _dpPhotos.some(x => !x.blob && /^gd:/.test(x.path) && !_dpPhotoUrl[x.path]) && !_gdValid();
   if(needG) el.insertAdjacentHTML('afterbegin', `<button type="button" class="dp-ph-google" onclick="dpShowDrivePhotos()">Show photos <span>(Google Drive)</span></button>`);
@@ -34084,8 +34086,35 @@ async function _dpShrink(file){
   }catch(e){ return file; }
 }
 async function addDpPhotos(input){
-  const files = [...(input.files || [])].filter(f => /^image\//.test(f.type) || /\.(heic|heif|jpe?g|png|webp)$/i.test(f.name));
+  const files = [...(input.files || [])];
   input.value = '';
+  await _dpAddFiles(files);
+}
+async function pasteDpPhotos(){
+  try{
+    const items = await navigator.clipboard.read();
+    const files = [];
+    for(const it of items){
+      const t = it.types.find(x => /^image\//.test(x));
+      if(t) files.push(new File([await it.getType(t)], 'pasted.' + (t.split('/')[1] || 'png'), { type: t }));
+    }
+    if(!files.length){ showToast('No photo in the clipboard. Copy a photo first, then tap Paste.'); return; }
+    await _dpAddFiles(files);
+  }catch(e){
+    showToast('Could not read the clipboard. Press Ctrl+V here, or use Add photos.');
+  }
+}
+document.addEventListener('paste', (e) => {
+  const modal = document.getElementById('dpModal');
+  if(!modal || !modal.classList.contains('open')) return;
+  const files = [...((e.clipboardData && e.clipboardData.items) || [])]
+    .filter(i => i.kind === 'file' && /^image\//.test(i.type)).map(i => i.getAsFile()).filter(Boolean);
+  if(!files.length) return;
+  e.preventDefault();
+  _dpAddFiles(files);
+});
+async function _dpAddFiles(list){
+  const files = list.filter(f => /^image\//.test(f.type) || /\.(heic|heif|jpe?g|png|webp)$/i.test(f.name));
   for(const f of files){
     const blob = await _dpShrink(f);
     _dpPhotos.push({ blob, url: URL.createObjectURL(blob) });
