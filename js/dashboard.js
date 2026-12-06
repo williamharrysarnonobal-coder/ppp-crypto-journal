@@ -11347,13 +11347,18 @@ function _paydayBreakdown(payday){
   const fixed = items.reduce((s, i) => s + i.amount, 0);
   return { payday, cur, salary, salaryCustom: sal.custom, card, items, left: salary - card.total - fixed };
 }
+let FIN_PAYDAY_OFFSET = 0;
+function finPaydayShift(d){
+  FIN_PAYDAY_OFFSET = Math.max(0, Math.min(1, FIN_PAYDAY_OFFSET + d));
+  renderFinPayday();
+}
 function renderFinPayday(){
   const el = document.getElementById('finDashPayday');
   if(!el) return;
   if(typeof FIN_ACCOUNTS === 'undefined'){ el.innerHTML = ''; return; }
   const now = new Date();
-  const b = _paydayBreakdown(_paydayOn(now, 0));
-  const nx = _paydayBreakdown(_paydayOn(now, 1));
+  const off = FIN_PAYDAY_OFFSET;
+  const b = _paydayBreakdown(_paydayOn(now, off));
   const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const days = Math.round((b.payday - today) / 86400000);
   const when = days === 0 ? 'today 🎉' : days === 1 ? 'tomorrow' : `in ${days} days`;
@@ -11363,20 +11368,18 @@ function renderFinPayday(){
   const php = (v, signed) => { const h = _finPhpLine(Math.abs(v), b.cur, true); return signed && v < 0 ? h.replace('≈ ', '≈ −') : h; };
   const row = (label, v, cls, sub) => `<div class="fin-pay-row ${cls || ''}"><span>${label}${sub ? `<small>${sub}</small>` : ''}</span><b><span>${cls === 'minus' ? '−' : ''}${m(v)}</span>${php(v)}</b></div>`;
   const thisMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-  const nxSoFar = nx.card.month.getFullYear() === thisMonth.getFullYear() && nx.card.month.getMonth() === thisMonth.getMonth();
+  const soFar = b.card.month.getFullYear() === thisMonth.getFullYear() && b.card.month.getMonth() === thisMonth.getMonth();
+  const nav = (d, dis, lbl) => `<button type="button" class="fin-pay-nav" aria-label="${lbl}" ${dis ? 'disabled' : ''} onclick="event.stopPropagation(); finPaydayShift(${d})">${d < 0 ? '‹' : '›'}</button>`;
   el.innerHTML = `
-    <div class="fin-networth-label">Payday ${when}<span class="fin-pay-date">${dLabel(b.payday)}</span>
+    <div class="fin-networth-label">${nav(-1, off === 0, 'This payday')}${off ? 'Next payday' : 'Payday'} ${when}<span class="fin-pay-date">${dLabel(b.payday)}</span>${nav(1, off === 1, 'Next payday')}
       ${FIN_EYE_BTN}<button type="button" class="panel-share" title="Edit the fixed deductions" aria-label="Edit payday deductions" onclick="event.stopPropagation(); openPaydayPlanModal()"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button></div>
     <div class="fin-pay-rows">
       ${row('Salary', b.salary, 'plus', b.salaryCustom ? `set for ${mLabel(b.payday)}` : '')}
-      ${row('Credit card', b.card.total, 'minus', `${mLabel(b.card.month)} bill${b.card.missing ? ' · some cards need an exchange rate' : ''}`)}
+      ${row('Credit card', b.card.total, 'minus', `${mLabel(b.card.month)} bill${soFar ? ' so far' : ''}${b.card.missing ? ' · some cards need an exchange rate' : ''}`)}
       ${b.items.map(i => row(escapeHtml(i.name), i.amount, 'minus')).join('')}
     </div>
-    <div class="fin-pay-left ${b.left < 0 ? 'is-neg' : ''}"><span>Left after payday</span><b><span>${b.left < 0 ? '−' : ''}${m(b.left)}</span>${php(b.left, true)}</b></div>
-    <div class="fin-pay-next">Next payday, ${dLabel(nx.payday)}: about <b class="${nx.left < 0 ? 'neg' : 'pos'}">${nx.left < 0 ? '−' : ''}${m(nx.left)}</b> left ${php(nx.left, true)}
-      <small>Takes off the ${mLabel(nx.card.month)} card bill, ${m(nx.card.total)}${nxSoFar ? ' so far. It grows as you use the card this month' : ''}.</small></div>`;
-}
-function openPaydayPlanModal(){
+    <div class="fin-pay-left ${b.left < 0 ? 'is-neg' : ''}"><span>Left after payday</span><b><span>${b.left < 0 ? '−' : ''}${m(b.left)}</span>${php(b.left, true)}</b></div>`;
+}function openPaydayPlanModal(){
   const box = document.getElementById('paydayPlanRows');
   if(!box) return;
   box.innerHTML = '';
