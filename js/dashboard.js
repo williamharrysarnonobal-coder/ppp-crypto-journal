@@ -12216,8 +12216,38 @@ function renderFinDashTrendChart(accFilterId){
   const labels = months.map(mo => mo.toLocaleDateString('en-US',
     spansYears ? { month:'short', year:'2-digit' } : { month:'short' }));
 
+  const short = v => v >= 1e6 ? (v / 1e6).toFixed(1).replace(/\.0$/, '') + 'M'
+    : v >= 1000 ? (v / 1000).toFixed(v >= 1e4 ? 0 : 1).replace(/\.0$/, '') + 'k' : String(Math.round(v));
+  const barValues = {
+    id: 'finBarValues',
+    afterDatasetsDraw(chart){
+      if(document.body.classList.contains('fin-balances-hidden')) return;
+      const g = chart.ctx;
+      g.save();
+      g.font = "600 9.5px 'IBM Plex Mono', monospace";
+      g.fillStyle = cssVar('--muted');
+      g.textAlign = 'center';
+      g.textBaseline = 'bottom';
+      const marks = [];
+      chart.data.datasets.forEach((ds, di) => {
+        const meta = chart.getDatasetMeta(di);
+        if(meta.hidden) return;
+        meta.data.forEach((bar, i) => { const v = Number(ds.data[i]) || 0; if(v > 0) marks.push({ bar, v }); });
+      });
+      const whole = v => v >= 1000 ? Math.round(v / 1000) + 'k' : String(Math.round(v));
+      const fmts = [["600 9.5px 'IBM Plex Mono', monospace", short], ["600 9px 'IBM Plex Mono', monospace", whole], ["600 8px 'IBM Plex Mono', monospace", whole]];
+      let pick = null;
+      for(const [font, f] of fmts){
+        g.font = font;
+        if(marks.every(m => g.measureText(f(m.v)).width <= m.bar.width + 3)){ pick = f; break; }
+      }
+      if(pick) marks.forEach(m => g.fillText(pick(m.v), m.bar.x, m.bar.y - 3));
+      g.restore();
+    }
+  };
   finDashTrendChartRef = new Chart(ctx, {
     type: 'bar',
+    plugins: [barValues],
     data: {
       labels,
       datasets: [
@@ -12231,7 +12261,7 @@ function renderFinDashTrendChart(accFilterId){
       plugins: { legend: { display: true, labels: { color: cssVar('--muted'), font: { size: 10.5 }, boxWidth: 10 } } },
       scales: {
         x: { ticks: { color: cssVar('--muted'), font: { size: 10 }, maxRotation: 0, autoSkip: true }, grid: { display: false } },
-        y: { ticks: { color: cssVar('--muted'), font: { size: 10 } }, grid: { color: cssVar('--rule') } }
+        y: { grace: '14%', ticks: { color: cssVar('--muted'), font: { size: 10 } }, grid: { color: cssVar('--rule') } }
       },
       onClick: (evt, els) => {
         if(!els.length) return;
@@ -15433,6 +15463,7 @@ function applyFinBalanceVisibility(){
   // DOM, so scoping the class there meant .fin-balance never blurred inside
   // the modal no matter how many elements got the class.
   document.body.classList.toggle('fin-balances-hidden', FIN_BALANCES_HIDDEN);
+  if(typeof finDashTrendChartRef !== 'undefined' && finDashTrendChartRef) finDashTrendChartRef.update('none');
   const btn = document.getElementById('finHideBalBtn');
   if(btn) btn.textContent = FIN_BALANCES_HIDDEN ? 'Show Balances' : 'Hide Balances';
   const modalBtn = document.getElementById('finAccDetailsHideBalBtn');

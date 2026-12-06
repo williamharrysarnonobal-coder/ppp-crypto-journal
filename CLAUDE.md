@@ -710,6 +710,10 @@ find/replace, try the LF form, then the CRLF form.
   Salary per payday (owner: "baka maiba iba"): the modal has a Salary box for the
   coming and the next payday, stored as `salary: {"YYYY-MM": amount}` in the same
   object; empty = `monthly_salary` from Payslip vs P&L. A set month shows "set for <Month>".
+- **Income vs Expense bar values** (2026-12-06, owner): `renderFinDashTrendChart` has an
+  inline plugin `finBarValues` that writes each bar's amount above it ("7.4k"; falls back
+  to "7k" then a smaller font so every label fits its bar, otherwise none). y `grace:'14%'`
+  makes room. Not drawn while Show Balances is off; `applyFinBalanceVisibility` redraws it.
 - **Savings goal box** (2026-12-03, owner; called "Savings goal", NOT "target"):
   Finance Dashboard `#finDashSavings`, `renderFinSavings` (from `renderFinNetWorth`),
   below Payday. Each tracked Debit account's `current_balance` vs its goal, drawn with
