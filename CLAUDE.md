@@ -710,6 +710,13 @@ find/replace, try the LF form, then the CRLF form.
   Salary per payday (owner: "baka maiba iba"): the modal has a Salary box for the
   coming and the next payday, stored as `salary: {"YYYY-MM": amount}` in the same
   object; empty = `monthly_salary` from Payslip vs P&L. A set month shows "set for <Month>".
+- **Finance Year Overview tab** (2026-12-06, owner: "calendar type" like the Trade one):
+  Finance subnav `data-tab="year"`, `#financePanel-year`, `renderFinYearOverview()`,
+  `FIN_YEAR` + `shiftFinYear`. Reuses the Trade `.yo-*` classes. Income/Expense only
+  (Transfers out), primary currency via `_finTxsIn`. Year stats: Income, Expense, Saved,
+  Savings rate, Avg spend / month, Months saved (complete months only). Each month: saved
+  (+/−) in the head, mini calendar (day green = more in than out, red = spent), ↑ income
+  ↓ expense, savings rate, top expense category. Amounts are `.fin-balance` (blur).
 - **Net worth "After payday"** (2026-12-06, owner picked "Savings + natira" knowing it
   counts the card bill against cash although the debt is already in net worth, i.e. on the
   low side): `_finNetWorthNextHtml(d)` under Net worth today = total + the coming payday's

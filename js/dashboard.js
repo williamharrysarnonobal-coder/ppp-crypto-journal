@@ -10601,6 +10601,7 @@ function switchFinanceTab(tab){
   document.querySelectorAll('#view-finance .subnav-item').forEach(el => el.classList.toggle('active', el.dataset.tab === tab));
   document.querySelectorAll('#view-finance .subnav-panel').forEach(el => el.classList.toggle('active', el.id === 'financePanel-' + tab));
   if(tab === 'dashboard') renderFinDashboard();
+  if(tab === 'year') renderFinYearOverview();
   if(tab === 'accounts') loadFinanceAccounts();
   if(tab === 'transactions'){
     // Opening the tab normally clears any drill-down left over from a chart
@@ -10615,6 +10616,81 @@ function switchFinanceTab(tab){
   if(tab === 'config') renderFinanceConfig();
   if(tab === 'budget') loadFinanceBudgets();
   if(tab === 'challenges') renderFinanceChallenges();
+}
+
+let FIN_YEAR = new Date().getFullYear();
+function shiftFinYear(d){ FIN_YEAR += d; renderFinYearOverview(); }
+function renderFinYearOverview(){
+  const body = document.getElementById('finYearBody');
+  if(!body) return;
+  const y = FIN_YEAR;
+  const lbl = document.getElementById('finYearLabel');
+  if(lbl) lbl.textContent = y;
+  const yearTx = FIN_TXNS.filter(t => t.tx_date && t.tx_type !== 'Transfer' && t.tx_date.slice(0, 4) === String(y));
+  if(!yearTx.length){ body.innerHTML = `<div class="empty-state">No income or expenses in ${y}.</div>`; return; }
+  const cur = _finPrimaryCurrencyForTxns(yearTx);
+  const txs = _finTxsIn(yearTx, cur);
+  const k = v => `<span class="fin-balance">${Math.round(Math.abs(v)).toLocaleString('en-US')}</span>`;
+  const money = v => `<span class="fin-balance">${v < 0 ? '−' : ''}${finMoney(Math.abs(v), cur)}</span>`;
+  const MN = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+  const today = new Date();
+  const months = Array.from({ length: 12 }, (_, m) => {
+    const ts = txs.filter(t => parseInt(t.tx_date.slice(5, 7), 10) - 1 === m);
+    const inc = ts.filter(t => t.tx_type === 'Income').reduce((s, t) => s + (Number(t.amount) || 0), 0);
+    const exp = ts.filter(t => t.tx_type === 'Expense').reduce((s, t) => s + (Number(t.amount) || 0), 0);
+    const cats = {};
+    ts.filter(t => t.tx_type === 'Expense').forEach(t => { const c = t.category || 'Uncategorized'; cats[c] = (cats[c] || 0) + (Number(t.amount) || 0); });
+    const top = Object.entries(cats).sort((a, b) => b[1] - a[1])[0] || null;
+    const days = {};
+    ts.forEach(t => {
+      const d = parseInt(t.tx_date.slice(8, 10), 10);
+      if(!days[d]) days[d] = { inc: 0, exp: 0, n: 0 };
+      days[d][t.tx_type === 'Income' ? 'inc' : 'exp'] += Number(t.amount) || 0;
+      days[d].n++;
+    });
+    const isNow = y === today.getFullYear() && m === today.getMonth();
+    return { m, n: ts.length, inc, exp, saved: inc - exp, rate: inc > 0 ? Math.round((inc - exp) / inc * 100) : null, top, days, isNow };
+  });
+  const used = months.filter(mo => mo.n);
+  const inc = used.reduce((s, mo) => s + mo.inc, 0), exp = used.reduce((s, mo) => s + mo.exp, 0), saved = inc - exp;
+  const full = used.filter(mo => !mo.isNow && mo.inc > 0);
+  const best = full.slice().sort((a, b) => b.saved - a.saved)[0] || null;
+  const worst = full.slice().sort((a, b) => a.saved - b.saved)[0] || null;
+  const green = full.filter(mo => mo.saved > 0).length;
+  const avgExp = used.length ? exp / used.length : 0;
+  const stat = (k, v, cls, tip) => `<div class="yo-stat"${tip ? ` title="${escapeHtml(tip)}"` : ''}><span class="yo-s-k">${k}</span><span class="yo-s-v ${cls || ''}">${v}</span></div>`;
+  const head = `<div class="yo-stats">
+      ${stat('Income', money(inc), 'win')}
+      ${stat('Expense', money(exp), 'loss')}
+      ${stat('Saved', money(saved), saved >= 0 ? 'win' : 'loss', 'Income minus Expense. Transfers between your own accounts are left out.')}
+      ${stat('Savings rate', inc > 0 ? Math.round(saved / inc * 100) + '%' : '—', saved >= 0 ? 'win' : 'loss')}
+      ${stat('Avg spend / month', money(avgExp), '', `Expense ÷ the ${used.length} month${used.length === 1 ? '' : 's'} with any entry.`)}
+      ${stat('Months saved', `${green} of ${full.length}`, green * 2 >= full.length ? 'win' : 'loss', 'Complete months where income beat expense. The month you are in is left out.')}
+    </div>
+    ${best && worst && best !== worst ? `<div class="yo-line">Best month <b>${MN[best.m]}</b>, saved ${money(best.saved)} · hardest <b>${MN[worst.m]}</b>, ${worst.saved >= 0 ? 'saved' : 'short'} ${money(Math.abs(worst.saved))}.</div>` : ''}`;
+  const grid = months.map(mo => {
+    const cls = !mo.n ? 'quiet' : mo.isNow ? '' : mo.saved >= 0 ? 'up' : 'down';
+    const first = new Date(y, mo.m, 1).getDay(), last = new Date(y, mo.m + 1, 0).getDate();
+    const cells = [];
+    for(let i = 0; i < first; i++) cells.push('<i class="yo-d pad"></i>');
+    for(let d = 1; d <= last; d++){
+      const v = mo.days[d];
+      const c = !v ? '' : v.inc > v.exp ? ' up' : ' down';
+      const tip = !v ? String(d) : `${d} ${MN[mo.m].slice(0, 3)}${v.inc ? ` · in ${finMoney(v.inc, cur)}` : ''}${v.exp ? ` · spent ${finMoney(v.exp, cur)}` : ''}`;
+      cells.push(`<i class="yo-d${c}" title="${escapeHtml(tip)}">${d}</i>`);
+    }
+    while(cells.length < 42) cells.push('<i class="yo-d pad"></i>');
+    return `<div class="yo-month ${cls}">
+      <div class="yo-m-head"><span class="yo-m-name">${MN[mo.m]}</span><span class="yo-m-net" title="Saved this month (income − expense)">${mo.n ? (mo.saved < 0 ? '−' : '+') + k(mo.saved) : '—'}</span></div>
+      <div class="yo-days">${cells.join('')}</div>
+      ${mo.n ? `<div class="yo-m-foot">
+        <div class="yo-f-row"><span class="yo-c win" title="Income">↑ ${k(mo.inc)}</span><span class="yo-c loss" title="Expense">↓ ${k(mo.exp)}</span>
+          <span class="yo-c rate" style="margin-left:auto" title="Savings rate: what was left of the month's income">${mo.rate === null ? '—' : mo.rate + '%'}</span></div>
+        ${mo.top ? `<div class="fin-yo-top" title="Biggest spending category this month"><span>${escapeHtml(mo.top[0])}</span><b>${k(mo.top[1])}</b></div>` : ''}
+      </div>` : `<div class="yo-m-foot empty">no entries</div>`}
+    </div>`;
+  }).join('');
+  body.innerHTML = head + `<div class="yo-grid">${grid}</div>`;
 }
 
 async function renderFinance(){
