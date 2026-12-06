@@ -717,6 +717,8 @@ find/replace, try the LF form, then the CRLF form.
   Savings rate, Avg spend / month, Months saved (complete months only). Each month: saved
   (+/−) in the head, mini calendar (day green = more in than out, red = spent), ↑ income
   ↓ expense, savings rate, top expense category. Amounts are `.fin-balance` (blur).
+  `#finYearEye` in the header gets `FIN_EYE_BTN` + its own share button (the eye has
+  class `panel-share`, so `addPanelShareButtons` would otherwise skip this h2).
 - **Net worth "After payday"** (2026-12-06, owner picked "Savings + natira" knowing it
   counts the card bill against cash although the debt is already in net worth, i.e. on the
   low side): `_finNetWorthNextHtml(d)` under Net worth today = total + the coming payday's

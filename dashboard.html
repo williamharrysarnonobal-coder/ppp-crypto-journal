@@ -16,7 +16,7 @@
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Public+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&family=IBM+Plex+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.0/chart.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2"></script>
-<link rel="stylesheet" href="css/style.css?v=482">
+<link rel="stylesheet" href="css/style.css?v=483">
 </head>
 <body>
 
@@ -1762,6 +1762,7 @@
         <div class="subnav-panel" id="financePanel-year">
           <div class="panel fin-yo">
             <h2 class="fin-yo-head"><span>Year overview</span>
+              <span id="finYearEye" class="fin-yo-eye"></span>
               <span class="yo-nav"><button type="button" onclick="shiftFinYear(-1)" aria-label="Previous year">‹</button><span id="finYearLabel">—</span><button type="button" onclick="shiftFinYear(1)" aria-label="Next year">›</button></span>
             </h2>
             <div id="finYearBody"></div>
@@ -3304,7 +3305,7 @@
 
 <script src="js/supabase.js"></script>
 <script src="js/auth.js?v=2"></script>
-<script src="js/dashboard.js?v=814"></script>
+<script src="js/dashboard.js?v=815"></script>
 <script src="js/pinlock.js?v=5"></script>
 <script src="js/arbab.js?v=6"></script>
 <script src="js/cmdcenter.js?v=4"></script>

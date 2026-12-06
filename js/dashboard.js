@@ -10626,6 +10626,9 @@ function renderFinYearOverview(){
   const y = FIN_YEAR;
   const lbl = document.getElementById('finYearLabel');
   if(lbl) lbl.textContent = y;
+  const eye = document.getElementById('finYearEye');
+  if(eye && !eye.firstChild) eye.innerHTML = FIN_EYE_BTN
+    + `<button type="button" class="panel-share" title="Share as an image" aria-label="Share Year overview" onclick="event.stopPropagation(); sharePanel(this.closest('.panel'), this.closest('h2'))">${PANEL_SHARE_ICON}</button>`;
   const yearTx = FIN_TXNS.filter(t => t.tx_date && t.tx_type !== 'Transfer' && t.tx_date.slice(0, 4) === String(y));
   if(!yearTx.length){ body.innerHTML = `<div class="empty-state">No income or expenses in ${y}.</div>`; return; }
   const cur = _finPrimaryCurrencyForTxns(yearTx);

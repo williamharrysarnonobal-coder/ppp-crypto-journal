@@ -3006,6 +3006,8 @@ table.breakdown tbody tr{cursor:pointer;}
   .yo-line{font-size:12.5px;color:var(--muted);margin-bottom:16px;line-height:1.5;}
   .fin-yo-head{display:flex;align-items:center;gap:10px;}
   body.mobile-mode .fin-yo .yo-s-v{font-size:12.5px;}
+  .fin-yo-eye{margin-left:auto;display:inline-flex;}
+  .fin-yo-eye + .yo-nav{margin-left:6px;}
   .fin-yo-head .panel-share{margin-left:8px;}
   .fin-yo-top{display:flex;align-items:baseline;gap:6px;font-size:10.5px;color:var(--muted);min-width:0;}
   .fin-yo-top span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
