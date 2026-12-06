@@ -11577,7 +11577,28 @@ function _finNetWorthHtml(){
       <span>Cash <span class="fin-balance">${list(d.cash)}</span></span>
       ${Object.keys(d.debt).length ? `<span>Card debt <span class="fin-networth-debt">${list(d.debt, '−')}</span></span>` : ''}
     </div>
-    ${rateLine}`;
+    ${rateLine}${_finNetWorthNextHtml(d)}`;
+}
+function _finNetWorthNextHtml(d){
+  if(d.multi && !d.converted) return '';
+  const b = _paydayBreakdown(_paydayOn(new Date(), 0));
+  if(!(b.salary > 0)) return '';
+  const saving = b.items.filter(i => /saving/i.test(i.name)).reduce((s, i) => s + i.amount, 0);
+  const addCur = saving + b.left;
+  const add = d.main === b.cur ? addCur : _finConvert(addCur, b.cur, d.main);
+  if(add == null) return '';
+  const next = d.total + add;
+  const dl = b.payday.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+  const alt = d.main === 'PHP' ? 'AED' : 'PHP';
+  const altVal = _finConvert(next, d.main, alt);
+  const sign = v => (v < 0 ? '−' : '+') + finMoney(Math.abs(v), d.main);
+  return `<div class="fin-nw-next">
+      <div class="fin-nw-next-h">After payday, ${dl}</div>
+      <div class="fin-nw-next-v${next < 0 ? ' is-neg' : ''}"><span class="fin-balance">${next < 0 ? '−' : ''}${finMoney(Math.abs(next), d.main)}</span>
+        <b class="${add < 0 ? 'neg' : 'pos'}"><span class="fin-balance">${sign(add)}</span></b></div>
+      ${altVal != null ? `<div class="fin-networth-alt"><span class="fin-networth-approx">≈</span> <span class="fin-balance">${altVal < 0 ? '−' : ''}${finMoney(Math.abs(altVal), alt)}</span></div>` : ''}
+      <small>Adds Savings <span class="fin-balance">${finMoney(saving, b.cur)}</span> and Left after payday <span class="fin-balance">${b.left < 0 ? '−' : ''}${finMoney(Math.abs(b.left), b.cur)}</span>.</small>
+    </div>`;
 }
 
 function _finDashChartPassesFilter(t){

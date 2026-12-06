@@ -3971,6 +3971,14 @@ table.breakdown tbody tr{cursor:pointer;}
   .fin-networth-parts .fin-balance{color:var(--ink);font-weight:600;}
   .fin-networth-debt{color:var(--loss);font-weight:600;}
   .fin-networth-rate{margin-top:6px;font-size:11px;color:var(--muted);}
+  .fin-nw-next{margin-top:12px;padding-top:10px;border-top:1px dashed var(--rule);}
+  .fin-nw-next-h{font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--muted);}
+  .fin-nw-next-v{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-top:3px;font-size:20px;font-weight:700;color:var(--ink);font-variant-numeric:tabular-nums;}
+  .fin-nw-next-v.is-neg{color:var(--loss);}
+  .fin-nw-next-v b{font-size:12.5px;font-weight:700;}
+  .fin-nw-next-v b.pos{color:var(--win);} .fin-nw-next-v b.neg{color:var(--loss);}
+  .fin-nw-next .fin-networth-alt{font-size:13px;}
+  .fin-nw-next small{display:block;margin-top:4px;font-size:11px;color:var(--muted);}
   .fin-pay-date{margin-left:8px;color:var(--ink);letter-spacing:.04em;}
   .fin-pay-nav{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;margin:0 4px;padding:0;border:1px solid var(--rule);border-radius:7px;background:var(--surface-2);color:var(--ink);font-size:16px;line-height:1;cursor:pointer;}
   .fin-pay-nav:first-child{margin-left:0;margin-right:8px;}

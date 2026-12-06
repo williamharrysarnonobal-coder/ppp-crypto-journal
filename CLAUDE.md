@@ -710,6 +710,11 @@ find/replace, try the LF form, then the CRLF form.
   Salary per payday (owner: "baka maiba iba"): the modal has a Salary box for the
   coming and the next payday, stored as `salary: {"YYYY-MM": amount}` in the same
   object; empty = `monthly_salary` from Payslip vs P&L. A set month shows "set for <Month>".
+- **Net worth "After payday"** (2026-12-06, owner picked "Savings + natira" knowing it
+  counts the card bill against cash although the debt is already in net worth, i.e. on the
+  low side): `_finNetWorthNextHtml(d)` under Net worth today = total + the coming payday's
+  plan items named /saving/i + its "Left after payday" (always the coming payday, not the
+  Payday box arrow). Hidden when salary is 0 or currencies can't be converted.
 - **Income vs Expense bar values** (2026-12-06, owner): `renderFinDashTrendChart` has an
   inline plugin `finBarValues` that writes each bar's amount above it ("7.4k"; falls back
   to "7k" then 8px "7k" always; 2026-12-06 the old "otherwise none" left the phone blank).
