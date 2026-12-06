@@ -3005,6 +3005,16 @@ table.breakdown tbody tr{cursor:pointer;}
 
   .yo-line{font-size:12.5px;color:var(--muted);margin-bottom:16px;line-height:1.5;}
   .fin-yo-head{display:flex;align-items:center;gap:10px;}
+  .yo-d.fin-heat{background:color-mix(in srgb, var(--loss) var(--h,26%), var(--surface));color:var(--ink);font-weight:600;box-shadow:inset 0 0 0 1px color-mix(in srgb, var(--loss) 70%, transparent);}
+  .yo-d.pay{position:relative;}
+  .yo-d.pay::after{content:'';position:absolute;top:2px;right:2px;width:4px;height:4px;border-radius:50%;background:#F0B429;}
+  .yo-d.tap, .yo-m-name.tap{cursor:pointer;}
+  .yo-d.tap:hover{outline:1px solid var(--accent);outline-offset:-1px;}
+  .yo-m-name.tap:hover{color:var(--accent);text-decoration:underline;}
+  .fin-yo-pair{display:flex;gap:4px;}
+  .fin-yo-pair span{flex:1;display:flex;align-items:baseline;gap:6px;padding:3px 6px;border-radius:4px;background:var(--surface);font-size:10px;}
+  .fin-yo-pair em{font-style:normal;color:var(--muted);}
+  .fin-yo-pair b{margin-left:auto;font-family:'IBM Plex Mono',monospace;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;}
   body.mobile-mode .fin-yo .yo-s-v{font-size:12.5px;}
   .fin-yo-eye{margin-left:auto;display:inline-flex;}
   .fin-yo-eye + .yo-nav{margin-left:6px;}

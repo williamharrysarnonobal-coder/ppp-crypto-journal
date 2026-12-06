@@ -379,7 +379,7 @@ check('trophy pa rin ang hindi naabot', /yo-bar-end">\s*<svg/.test(feb11), true)
 // Ang tatlong bar ay dapat magkasundo sa panuntunang ito.
 check('ganoon din ang Calendar at Year bar',
   (js.match(/yo-bar-end">\$\{[^}]*hit[^}]*\?/g) || []).length
-  + (js.match(/cal-goal-end">\$\{done \?/g) || []).length, 3);
+  + (js.match(/cal-goal-end">\$\{done \?/g) || []).length, 4);
 check('naka-clamp ang fill sa 100%', /width:100\.0%/.test(jan11), true);
 check('pareho ng --gt na sistema ng Calendar',
   /\.yo-bar\.hit\{--gt:var\(--win\);\}/.test(cssTxt), true);

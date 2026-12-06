@@ -717,6 +717,14 @@ find/replace, try the LF form, then the CRLF form.
   Savings rate, Avg spend / month, Months saved (complete months only). Each month: saved
   (+/−) in the head, mini calendar (day green = more in than out, red = spent), ↑ income
   ↓ expense, savings rate, top expense category. Amounts are `.fin-balance` (blur).
+  Added same day (owner "Sige" to all 6 ideas): expense days are a red HEAT (`.fin-heat`,
+  `--h` 14–70% by √(day spend ÷ the year's biggest day)); a gold dot on the 26th
+  (`.pay`, PAYDAY_DOM); tap a day → Transactions for that day, tap a month name →
+  that month (`finDrillToMonth(date, 'all', day?)`, day param added); per month Needs %
+  (FIN_NEEDS/WANTS lists) and Card bill (`_paydayCardBill` of the next month's payday =
+  that month's bill, past/current months only); a "Save 30%" goal bar per month and a
+  "Year savings goal" strip (`FIN_SAVE_TARGET = 30`, `_goalTone`, same `.yo-bar` build).
+  sim-accountbar's end-cap count is now 6.
   `#finYearEye` in the header gets `FIN_EYE_BTN` + its own share button (the eye has
   class `panel-share`, so `addPanelShareButtons` would otherwise skip this h2).
 - **Net worth "After payday"** (2026-12-06, owner picked "Savings + natira" knowing it

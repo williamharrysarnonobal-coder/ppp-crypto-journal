@@ -10619,6 +10619,7 @@ function switchFinanceTab(tab){
 }
 
 let FIN_YEAR = new Date().getFullYear();
+const FIN_SAVE_TARGET = 30;
 function shiftFinYear(d){ FIN_YEAR += d; renderFinYearOverview(); }
 function renderFinYearOverview(){
   const body = document.getElementById('finYearBody');
@@ -10637,6 +10638,7 @@ function renderFinYearOverview(){
   const money = v => `<span class="fin-balance">${v < 0 ? '−' : ''}${finMoney(Math.abs(v), cur)}</span>`;
   const MN = ['January','February','March','April','May','June','July','August','September','October','November','December'];
   const today = new Date();
+  const hasCard = FIN_ACCOUNTS.some(a => a.account_class === 'Credit');
   const months = Array.from({ length: 12 }, (_, m) => {
     const ts = txs.filter(t => parseInt(t.tx_date.slice(5, 7), 10) - 1 === m);
     const inc = ts.filter(t => t.tx_type === 'Income').reduce((s, t) => s + (Number(t.amount) || 0), 0);
@@ -10652,8 +10654,30 @@ function renderFinYearOverview(){
       days[d].n++;
     });
     const isNow = y === today.getFullYear() && m === today.getMonth();
-    return { m, n: ts.length, inc, exp, saved: inc - exp, rate: inc > 0 ? Math.round((inc - exp) / inc * 100) : null, top, days, isNow };
+    const isPast = y < today.getFullYear() || (y === today.getFullYear() && m < today.getMonth());
+    let needs = 0, wants = 0;
+    ts.filter(t => t.tx_type === 'Expense').forEach(t => {
+      if(FIN_NEEDS_CATEGORIES.includes(t.category)) needs += Number(t.amount) || 0;
+      else if(FIN_WANTS_CATEGORIES.includes(t.category)) wants += Number(t.amount) || 0;
+    });
+    const card = hasCard && (isNow || isPast) ? _paydayCardBill(new Date(y, m + 1, PAYDAY_DOM), cur) : null;
+    return { m, n: ts.length, inc, exp, saved: inc - exp, rate: inc > 0 ? Math.round((inc - exp) / inc * 100) : null, top, days, isNow, isPast,
+      needsPct: needs + wants > 0 ? Math.round(needs / (needs + wants) * 100) : null, card: card ? card.total : null };
   });
+  const maxDay = Math.max(1, ...months.flatMap(mo => Object.values(mo.days).map(v => v.exp)));
+  const goalBar = (saved, incAmt, opts, label, big) => {
+    if(!(incAmt > 0)) return '';
+    const goal = incAmt * FIN_SAVE_TARGET / 100;
+    const pctTrue = saved / goal * 100, pct = Math.max(0, Math.min(100, pctTrue)), hit = saved >= goal;
+    const tone = _goalTone(saved, goal, opts);
+    const tip = `Saving ${FIN_SAVE_TARGET}% of income: ${finMoney(goal, cur)}. Saved ${finMoney(saved, cur)}, ${Math.round(pctTrue)}% of the goal.`;
+    return `<div class="${big ? 'yo-year-goal' : 'yo-m-goal'}"><span class="${big ? 'yo-yg-label' : 'yo-mg-label'}">${label}</span>
+      <div class="yo-bar ${big ? 'year ' : ''}${tone}" title="${escapeHtml(tip)}">
+        <i style="width:${pct.toFixed(1)}%"></i>
+        ${hit ? '' : `<u style="--p:${pct.toFixed(1)}%"></u><b style="--p:${pct.toFixed(1)}%">${Math.round(pctTrue)}%</b>`}
+        <span class="yo-bar-end">${hit ? `${Math.round(pctTrue)}%` : _GOAL_TROPHY}</span>
+      </div>${big ? `<span class="yo-yg-amt">${money(saved)} <em>of ${money(goal)}</em></span>` : ''}</div>`;
+  };
   const used = months.filter(mo => mo.n);
   const inc = used.reduce((s, mo) => s + mo.inc, 0), exp = used.reduce((s, mo) => s + mo.exp, 0), saved = inc - exp;
   const full = used.filter(mo => !mo.isNow && mo.inc > 0);
@@ -10662,7 +10686,8 @@ function renderFinYearOverview(){
   const green = full.filter(mo => mo.saved > 0).length;
   const avgExp = used.length ? exp / used.length : 0;
   const stat = (k, v, cls, tip) => `<div class="yo-stat"${tip ? ` title="${escapeHtml(tip)}"` : ''}><span class="yo-s-k">${k}</span><span class="yo-s-v ${cls || ''}">${v}</span></div>`;
-  const head = `<div class="yo-stats">
+  const head = `${goalBar(saved, inc, { isPast: y < today.getFullYear(), isFuture: y > today.getFullYear() }, 'Year savings goal', true)}
+    <div class="yo-stats">
       ${stat('Income', money(inc), 'win')}
       ${stat('Expense', money(exp), 'loss')}
       ${stat('Saved', money(saved), saved >= 0 ? 'win' : 'loss', 'Income minus Expense. Transfers between your own accounts are left out.')}
@@ -10678,18 +10703,25 @@ function renderFinYearOverview(){
     for(let i = 0; i < first; i++) cells.push('<i class="yo-d pad"></i>');
     for(let d = 1; d <= last; d++){
       const v = mo.days[d];
-      const c = !v ? '' : v.inc > v.exp ? ' up' : ' down';
-      const tip = !v ? String(d) : `${d} ${MN[mo.m].slice(0, 3)}${v.inc ? ` · in ${finMoney(v.inc, cur)}` : ''}${v.exp ? ` · spent ${finMoney(v.exp, cur)}` : ''}`;
-      cells.push(`<i class="yo-d${c}" title="${escapeHtml(tip)}">${d}</i>`);
+      const pay = d === Math.min(PAYDAY_DOM, last) ? ' pay' : '';
+      const c = !v ? '' : v.inc > v.exp ? ' up' : ' fin-heat';
+      const heat = v && v.inc <= v.exp ? ` style="--h:${Math.round(14 + 56 * Math.sqrt(v.exp / maxDay))}%"` : '';
+      const tip = `${d} ${MN[mo.m].slice(0, 3)}${pay ? ' · payday' : ''}${v && v.inc ? ` · in ${finMoney(v.inc, cur)}` : ''}${v && v.exp ? ` · spent ${finMoney(v.exp, cur)}` : ''}${v ? ' · tap for the transactions' : ''}`;
+      cells.push(`<i class="yo-d${c}${pay}${v ? ' tap' : ''}"${heat} title="${escapeHtml(tip)}"${v ? ` onclick="finDrillToMonth(new Date(${y}, ${mo.m}, 1), 'all', ${d})"` : ''}>${d}</i>`);
     }
     while(cells.length < 42) cells.push('<i class="yo-d pad"></i>');
     return `<div class="yo-month ${cls}">
-      <div class="yo-m-head"><span class="yo-m-name">${MN[mo.m]}</span><span class="yo-m-net" title="Saved this month (income − expense)">${mo.n ? (mo.saved < 0 ? '−' : '+') + k(mo.saved) : '—'}</span></div>
+      <div class="yo-m-head"><span class="yo-m-name${mo.n ? ' tap' : ''}"${mo.n ? ` title="See ${MN[mo.m]}'s transactions" onclick="finDrillToMonth(new Date(${y}, ${mo.m}, 1), 'all')"` : ''}>${MN[mo.m]}</span><span class="yo-m-net" title="Saved this month (income − expense)">${mo.n ? (mo.saved < 0 ? '−' : '+') + k(mo.saved) : '—'}</span></div>
       <div class="yo-days">${cells.join('')}</div>
       ${mo.n ? `<div class="yo-m-foot">
         <div class="yo-f-row"><span class="yo-c win" title="Income">↑ ${k(mo.inc)}</span><span class="yo-c loss" title="Expense">↓ ${k(mo.exp)}</span>
           <span class="yo-c rate" style="margin-left:auto" title="Savings rate: what was left of the month's income">${mo.rate === null ? '—' : mo.rate + '%'}</span></div>
+        <div class="fin-yo-pair">
+          <span title="Needs vs Wants: share of needs-or-wants spending that went to needs"><em>Needs</em><b>${mo.needsPct === null ? '—' : mo.needsPct + '%'}</b></span>
+          ${hasCard ? `<span title="Credit card bill for this month (every card)"><em>Card bill</em><b>${mo.card === null ? '—' : k(mo.card)}</b></span>` : ''}
+        </div>
         ${mo.top ? `<div class="fin-yo-top" title="Biggest spending category this month"><span>${escapeHtml(mo.top[0])}</span><b>${k(mo.top[1])}</b></div>` : ''}
+        ${goalBar(mo.saved, mo.inc, { isPast: mo.isPast, isFuture: !mo.isNow && !mo.isPast }, 'Save ' + FIN_SAVE_TARGET + '%')}
       </div>` : `<div class="yo-m-foot empty">no entries</div>`}
     </div>`;
   }).join('');
@@ -12384,7 +12416,7 @@ function onFinDashTrendSpanChange(){
 // Drill from a trend bar: one calendar month, one transaction type. Unlike the
 // category drill this needs no chip — it lands entirely in the Period and Type
 // dropdowns, which are visible and editable right there on the page.
-function finDrillToMonth(monthDate, type){
+function finDrillToMonth(monthDate, type, day){
   FIN_TX_DRILL = null;
   const y = monthDate.getFullYear(), m = monthDate.getMonth();
   const pad = n => String(n).padStart(2, '0');
@@ -12394,8 +12426,8 @@ function finDrillToMonth(monthDate, type){
   if(period) period.value = 'range';
   const from = document.getElementById('finTxRangeFrom');
   const to = document.getElementById('finTxRangeTo');
-  if(from) from.value = `${y}-${pad(m + 1)}-01`;
-  if(to) to.value = `${y}-${pad(m + 1)}-${pad(lastDay)}`;
+  if(from) from.value = `${y}-${pad(m + 1)}-${pad(day || 1)}`;
+  if(to) to.value = `${y}-${pad(m + 1)}-${pad(day || lastDay)}`;
   const rangeRow = document.getElementById('finTxRangeFilterRow');
   if(rangeRow) rangeRow.style.display = 'flex';
 
