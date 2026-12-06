@@ -712,7 +712,10 @@ find/replace, try the LF form, then the CRLF form.
   object; empty = `monthly_salary` from Payslip vs P&L. A set month shows "set for <Month>".
 - **Income vs Expense bar values** (2026-12-06, owner): `renderFinDashTrendChart` has an
   inline plugin `finBarValues` that writes each bar's amount above it ("7.4k"; falls back
-  to "7k" then a smaller font so every label fits its bar, otherwise none). y `grace:'14%'`
+  to "7k" then 8px "7k" always; 2026-12-06 the old "otherwise none" left the phone blank).
+  Panel share on iPhone Safari came out with an EMPTY chart (html-to-image loses canvas
+  pixels there): `sharePanel` now paints every visible `<canvas>` of the box straight
+  onto the shot at its own position after `toCanvas`. y `grace:'14%'`
   makes room. Not drawn while Show Balances is off; `applyFinBalanceVisibility` redraws it.
 - **Savings goal box** (2026-12-03, owner; called "Savings goal", NOT "target"):
   Finance Dashboard `#finDashSavings`, `renderFinSavings` (from `renderFinNetWorth`),

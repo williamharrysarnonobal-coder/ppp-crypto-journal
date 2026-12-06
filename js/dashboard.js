@@ -12241,7 +12241,8 @@ function renderFinDashTrendChart(accFilterId){
         g.font = font;
         if(marks.every(m => g.measureText(f(m.v)).width <= m.bar.width + 3)){ pick = f; break; }
       }
-      if(pick) marks.forEach(m => g.fillText(pick(m.v), m.bar.x, m.bar.y - 3));
+      if(!pick){ pick = whole; g.font = "600 8px 'IBM Plex Mono', monospace"; }
+      marks.forEach(m => g.fillText(pick(m.v), m.bar.x, m.bar.y - 3));
       g.restore();
     }
   };
@@ -37052,6 +37053,8 @@ async function sharePanel(panel, h){
     const oldWidth = panel.style.width, oldMax = panel.style.maxWidth;
     if(narrowed){ panel.style.width = Math.max(460, Math.round(r0.height * 1.9)) + 'px'; panel.style.maxWidth = 'none'; }
     const css = getComputedStyle(panel);
+    const pr0 = panel.getBoundingClientRect();
+    const charts = [...panel.querySelectorAll('canvas')].filter(c => c.width && c.height && c.offsetParent).map(c => ({ c, r: c.getBoundingClientRect() }));
     // The body can be transparent (the colour sits on <html>); a transparent
     // image turns white in a phone's photo viewer and the footer text vanished.
     const solid = el => { const c = getComputedStyle(el).backgroundColor; return c && c !== 'transparent' && !/rgba\(.*,\s*0\)$/.test(c) ? c : null; };
@@ -37066,6 +37069,14 @@ async function sharePanel(panel, h){
       // whole picture with "[object Event]": leave it out, the tile stays.
       filter: n => !(n.tagName === 'IMG' && !(n.complete && n.naturalWidth)) && !(n.classList && (n.classList.contains('panel-share') || n.classList.contains('dash-gear') || n.classList.contains('bud-actions') || n.classList.contains('bud-filters') || n.classList.contains('bud-limit-acts') || n.classList.contains('bud-limit-set') || n.classList.contains('feed-open') || n.classList.contains('feed-cmt-form') || n.classList.contains('feed-cmt-acts') || n.classList.contains('feed-cmt-need')))
     }).finally(() => { if(narrowed){ panel.style.width = oldWidth; panel.style.maxWidth = oldMax; } });
+    if(charts.length && !narrowed){
+      const k = shot.width / Math.max(1, pr0.width), sg = shot.getContext('2d');
+      const bg = css.backgroundColor && css.backgroundColor !== 'rgba(0, 0, 0, 0)' ? css.backgroundColor : pageBg;
+      charts.forEach(({ c, r }) => {
+        const x = (r.left - pr0.left) * k, y = (r.top - pr0.top) * k, w = r.width * k, hh = r.height * k;
+        try{ sg.fillStyle = bg; sg.fillRect(x, y, w, hh); sg.drawImage(c, x, y, w, hh); }catch(e){}
+      });
+    }
     const pad = 48, foot = 84;
     // Ang mababang box (hal. Discipline) ay hindi nagiging manipis na guhit:
     // hindi bababa sa ~2:1 ang larawan, nasa gitna ang box.
