@@ -10651,17 +10651,19 @@ function renderFinYearOverview(){
       const d = parseInt(t.tx_date.slice(8, 10), 10);
       if(!days[d]) days[d] = { inc: 0, exp: 0, n: 0 };
       days[d][t.tx_type === 'Income' ? 'inc' : 'exp'] += Number(t.amount) || 0;
+      if(t.tx_type === 'Income' && /salary/i.test(t.category || '')) days[d].sal = (days[d].sal || 0) + (Number(t.amount) || 0);
       days[d].n++;
     });
     const isNow = y === today.getFullYear() && m === today.getMonth();
     const isPast = y < today.getFullYear() || (y === today.getFullYear() && m < today.getMonth());
+    const salary = ts.filter(t => t.tx_type === 'Income' && /salary/i.test(t.category || '')).reduce((s, t) => s + (Number(t.amount) || 0), 0);
     let needs = 0, wants = 0;
     ts.filter(t => t.tx_type === 'Expense').forEach(t => {
       if(FIN_NEEDS_CATEGORIES.includes(t.category)) needs += Number(t.amount) || 0;
       else if(FIN_WANTS_CATEGORIES.includes(t.category)) wants += Number(t.amount) || 0;
     });
     const card = hasCard && (isNow || isPast) ? _paydayCardBill(new Date(y, m + 1, PAYDAY_DOM), cur) : null;
-    return { m, n: ts.length, inc, exp, saved: inc - exp, rate: inc > 0 ? Math.round((inc - exp) / inc * 100) : null, top, days, isNow, isPast,
+    return { m, n: ts.length, inc, exp, salary, saved: inc - exp, rate: inc > 0 ? Math.round((inc - exp) / inc * 100) : null, top, days, isNow, isPast,
       needsPct: needs + wants > 0 ? Math.round(needs / (needs + wants) * 100) : null, card: card ? card.total : null };
   });
   const maxDay = Math.max(1, ...months.flatMap(mo => Object.values(mo.days).map(v => v.exp)));
@@ -10670,7 +10672,7 @@ function renderFinYearOverview(){
     const goal = incAmt * FIN_SAVE_TARGET / 100;
     const pctTrue = saved / goal * 100, pct = Math.max(0, Math.min(100, pctTrue)), hit = saved >= goal;
     const tone = _goalTone(saved, goal, opts);
-    const tip = `Saving ${FIN_SAVE_TARGET}% of income: ${finMoney(goal, cur)}. Saved ${finMoney(saved, cur)}, ${Math.round(pctTrue)}% of the goal.`;
+    const tip = `Saving ${FIN_SAVE_TARGET}% of salary (${finMoney(incAmt, cur)}): ${finMoney(goal, cur)}. Saved ${finMoney(saved, cur)}, ${Math.round(pctTrue)}% of the goal.`;
     return `<div class="${big ? 'yo-year-goal' : 'yo-m-goal'}"><span class="${big ? 'yo-yg-label' : 'yo-mg-label'}">${label}</span>
       <div class="yo-bar ${big ? 'year ' : ''}${tone}" title="${escapeHtml(tip)}">
         <i style="width:${pct.toFixed(1)}%"></i>
@@ -10679,6 +10681,7 @@ function renderFinYearOverview(){
       </div>${big ? `<span class="yo-yg-amt">${money(saved)} <em>of ${money(goal)}</em></span>` : ''}</div>`;
   };
   const used = months.filter(mo => mo.n);
+  const salaryYr = used.reduce((s, mo) => s + mo.salary, 0);
   const inc = used.reduce((s, mo) => s + mo.inc, 0), exp = used.reduce((s, mo) => s + mo.exp, 0), saved = inc - exp;
   const full = used.filter(mo => !mo.isNow && mo.inc > 0);
   const best = full.slice().sort((a, b) => b.saved - a.saved)[0] || null;
@@ -10686,7 +10689,7 @@ function renderFinYearOverview(){
   const green = full.filter(mo => mo.saved > 0).length;
   const avgExp = used.length ? exp / used.length : 0;
   const stat = (k, v, cls, tip) => `<div class="yo-stat"${tip ? ` title="${escapeHtml(tip)}"` : ''}><span class="yo-s-k">${k}</span><span class="yo-s-v ${cls || ''}">${v}</span></div>`;
-  const head = `${goalBar(saved, inc, { isPast: y < today.getFullYear(), isFuture: y > today.getFullYear() }, 'Year savings goal', true)}
+  const head = `${goalBar(saved, salaryYr, { isPast: y < today.getFullYear(), isFuture: y > today.getFullYear() }, 'Year savings goal', true)}
     <div class="yo-stats">
       ${stat('Income', money(inc), 'win')}
       ${stat('Expense', money(exp), 'loss')}
@@ -10703,10 +10706,10 @@ function renderFinYearOverview(){
     for(let i = 0; i < first; i++) cells.push('<i class="yo-d pad"></i>');
     for(let d = 1; d <= last; d++){
       const v = mo.days[d];
-      const pay = d === Math.min(PAYDAY_DOM, last) ? ' pay' : '';
+      const pay = v && v.sal ? ' pay' : '';
       const c = !v ? '' : v.inc > v.exp ? ' up' : ' fin-heat';
       const heat = v && v.inc <= v.exp ? ` style="--h:${Math.round(14 + 56 * Math.sqrt(v.exp / maxDay))}%"` : '';
-      const tip = `${d} ${MN[mo.m].slice(0, 3)}${pay ? ' · payday' : ''}${v && v.inc ? ` · in ${finMoney(v.inc, cur)}` : ''}${v && v.exp ? ` · spent ${finMoney(v.exp, cur)}` : ''}${v ? ' · tap for the transactions' : ''}`;
+      const tip = `${d} ${MN[mo.m].slice(0, 3)}${pay ? ` · salary ${finMoney(v.sal, cur)}` : ''}${v && v.inc ? ` · in ${finMoney(v.inc, cur)}` : ''}${v && v.exp ? ` · spent ${finMoney(v.exp, cur)}` : ''}${v ? ' · tap for the transactions' : ''}`;
       cells.push(`<i class="yo-d${c}${pay}${v ? ' tap' : ''}"${heat} title="${escapeHtml(tip)}"${v ? ` onclick="finDrillToMonth(new Date(${y}, ${mo.m}, 1), 'all', ${d})"` : ''}>${d}</i>`);
     }
     while(cells.length < 42) cells.push('<i class="yo-d pad"></i>');
@@ -10721,7 +10724,7 @@ function renderFinYearOverview(){
           ${hasCard ? `<span title="Credit card bill for this month (every card)"><em>Card bill</em><b>${mo.card === null ? '—' : k(mo.card)}</b></span>` : ''}
         </div>
         ${mo.top ? `<div class="fin-yo-top" title="Biggest spending category this month"><span>${escapeHtml(mo.top[0])}</span><b>${k(mo.top[1])}</b></div>` : ''}
-        ${goalBar(mo.saved, mo.inc, { isPast: mo.isPast, isFuture: !mo.isNow && !mo.isPast }, 'Save ' + FIN_SAVE_TARGET + '%')}
+        ${goalBar(mo.saved, mo.salary, { isPast: mo.isPast, isFuture: !mo.isNow && !mo.isPast }, 'Save ' + FIN_SAVE_TARGET + '%')}
       </div>` : `<div class="yo-m-foot empty">no entries</div>`}
     </div>`;
   }).join('');

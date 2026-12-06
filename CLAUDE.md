@@ -725,6 +725,10 @@ find/replace, try the LF form, then the CRLF form.
   that month's bill, past/current months only); a "Save 30%" goal bar per month and a
   "Year savings goal" strip (`FIN_SAVE_TARGET = 30`, `_goalTone`, same `.yo-bar` build).
   sim-accountbar's end-cap count is now 6.
+  Owner follow-up (same day): the gold dot marks days with a recorded Salary income
+  (category /salary/i), not the fixed 26th; the 30% goals are 30% of that month's SALARY
+  records (year = all salary records), not all income, since salary varies and other
+  income (loan repayments, refunds, gifts) is not pay. No salary record = no goal bar.
   `#finYearEye` in the header gets `FIN_EYE_BTN` + its own share button (the eye has
   class `panel-share`, so `addPanelShareButtons` would otherwise skip this h2).
 - **Net worth "After payday"** (2026-12-06, owner picked "Savings + natira" knowing it
