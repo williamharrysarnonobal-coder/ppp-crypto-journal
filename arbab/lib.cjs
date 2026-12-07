@@ -47,7 +47,15 @@ async function downloadImage(storagePath) {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 function onlyOne(name) {
   const file = path.join(require('node:os').tmpdir(), `arbab-${name}.pid`);
-  const alive = pid => { try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; } };
+  const alive = pid => {
+    if (process.platform === 'win32') {
+      try {
+        const out = require('node:child_process').execFileSync('tasklist', ['/FI', `PID eq ${pid}`, '/FO', 'CSV', '/NH'], { encoding: 'utf8', windowsHide: true });
+        return /node/i.test(out) && out.includes(`"${pid}"`);
+      } catch { return false; }
+    }
+    try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; }
+  };
   for (let i = 0; i < 2; i++) {
     try {
       fs.writeFileSync(file, String(process.pid), { flag: 'wx' });

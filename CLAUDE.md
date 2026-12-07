@@ -626,7 +626,9 @@ find/replace, try the LF form, then the CRLF form.
   the status alive. Single instance (2026-12-04, two Claude sessions both
   started them after a restart → doubled): `onlyOne(name)` in lib.cjs holds
   `%TEMP%\arbab-<beat|wait-msg>.pid`; a second copy prints "already running"
-  and exits 0. `arbab_state` = beat_at / listen_at / seen_id → OFFLINE,
+  and exits 0. On Windows the "is it alive" test is `tasklist` (must be a
+  node.exe with that pid), not `process.kill(pid,0)`: after a restart a dead
+  pid still passed that test (open handle) and blocked wait-msg (2026-12-07). `arbab_state` = beat_at / listen_at / seen_id → OFFLINE,
   ONLINE · STANDING BY, PROCESSING… (your message not answered), WORKING…
   (Claude busy). Tools read the service key from gitignored `bot_secrets.py`;
   `arbab/` is in `.assetsignore`, `arbab/uploads/` (attached images) is
