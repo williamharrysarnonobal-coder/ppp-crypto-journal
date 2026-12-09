@@ -78,6 +78,17 @@ find/replace, try the LF form, then the CRLF form.
   returned to the browser; the Worker decrypts and calls Upscale. The data
   backup strips that column. Shared/reused secrets still get real encryption
   at rest, never plaintext or obfuscation.
+- **Supabase security advisor** (2026-12-09, `supabase_security_hardening.sql`,
+  already applied): Supabase emailed "rls_disabled_in_public" for the unused,
+  empty leftover tables `coin_status` / `sync_state` (no SQL file, not used by
+  the app or bots) → RLS on, no policies (service key only). The signup trigger
+  functions `handle_new_user_access/_profile` are no longer callable via
+  `/rpc` (EXECUTE revoked; triggers still fire). Kept on purpose:
+  `is_admin`/`is_approved_user` (used by RLS) and `get_email_for_username`
+  (username login; lets anyone look up the email behind a username).
+  Leaked password protection is a dashboard toggle (Auth → Email), owner's call.
+  Claude Code has the **Supabase MCP** (project-scoped to this project) for
+  SQL/RLS checks; still confirm destructive or financial edits first.
 - Admin status is role-based (`user_access.role`), never a hardcoded email.
   New signups are `pending` and blocked by RLS (`is_approved_user()`) until an
   admin approves them in the Admin Console.
