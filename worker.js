@@ -1231,7 +1231,7 @@ async function runPushCron(env, scheduledTime) {
      pagsapit ng 7:00, doon ipinapadala. */
   let botMsgs = [], admins = new Set();
   try {
-    const r = await sb('trading_signals?symbol=eq.BTC&select=heartbeat_at');
+    const r = await sb('trading_signals?symbol=eq.XAU&select=heartbeat_at');
     const hb = r.ok ? ((await r.json())[0] || {}).heartbeat_at : null;
     if (hb) {
       const age = Math.floor((minute - Date.parse(hb)) / 60000);
@@ -1244,7 +1244,7 @@ async function runPushCron(env, scheduledTime) {
       const due = (!quiet && (inWin(age, 120) || inWin(age, 480))) || (hm >= '07:00' && hm < '07:05' && age >= 120);
       if (due) {
         const h = Math.floor(age / 60);
-        botMsgs = [{ title: 'BTC Bot is offline', body: `No update from the bot for ${h} hour${h === 1 ? '' : 's'}. Check the office laptop: plugged in, awake, and the BTC Bot v2 task running.`, tag: `bot-offline-${age >= 480 ? 8 : 2}`, url: 'dashboard.html#view=alerts' }];
+        botMsgs = [{ title: 'Gold Bot is offline', body: `No update from the bot for ${h} hour${h === 1 ? '' : 's'}. Check the office laptop: plugged in, awake, and the XAU Bot v2 task running.`, tag: `bot-offline-${age >= 480 ? 8 : 2}`, url: 'dashboard.html#view=alerts' }];
         const a = await sb('user_access?role=eq.admin&select=user_id');
         if (a.ok) (await a.json()).forEach(x => admins.add(x.user_id));
       }

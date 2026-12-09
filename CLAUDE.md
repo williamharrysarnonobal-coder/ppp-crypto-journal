@@ -172,6 +172,12 @@ find/replace, try the LF form, then the CRLF form.
 - **`trading_signals`**: older "current state per symbol" table, upserted
   every bot cycle. Still written by the bots for their own heartbeat; **not**
   read by the dashboard. Don't reintroduce a UI dependency on it.
+- **Gold only since 2026-12-09** (owner: "Gold nalang itrade ko"): the "BTC Bot v2"
+  and "ALTS Bot v2" tasks are DISABLED and stopped (picked "patayin ang bots" over
+  muting them). Only "XAU Bot v2" runs, plus the News result Telegram. The
+  offline watchdog now watches `symbol=XAU` ("Gold Bot is offline") and the
+  Command Center Bots tile shows Gold only. To bring BTC/alts back: enable the
+  tasks and restore BTC/Alts in `cmdcenter.js` `CMD.bots`.
 - Bots run locally on the office laptop via Task Scheduler. The ALTS bot
   (`crypto_live_bot.py`) is deliberately disabled, and BTC was removed from
   its coin list so re-enabling it can't double BTC alerts; only the BTC bot

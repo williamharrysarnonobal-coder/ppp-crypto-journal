@@ -37,9 +37,7 @@ async function _cmdFetch(){
     ]);
     const newest = rows => rows.map(r => r.heartbeat_at).filter(Boolean).sort().pop() || null;
     CMD.bots = [
-      { key: 'BTC', label: 'BTC', at: newest(sig.filter(r => r.symbol === 'BTC')) },
-      { key: 'XAU', label: 'Gold', at: newest(sig.filter(r => r.symbol === 'XAU')) },
-      { key: 'ALTS', label: 'Alts', at: newest(sig.filter(r => r.category === 'altcoin')) }
+      { key: 'XAU', label: 'Gold', at: newest(sig.filter(r => r.symbol === 'XAU')) }
     ].map(b => ({ ...b, alive: !!b.at && Date.now() - Date.parse(b.at) < BOT_STALE_MIN * 60000 }));
     CMD.lastAlert = al[0] || null;
     const isUS = e => typeof _econIsUS === 'function' ? _econIsUS(e) : /^(us|usd)$/i.test(e.country || '');
@@ -91,7 +89,7 @@ function renderCommandCenter(){
   const wkV = `<span class="${w.pnl > 0 ? 'pos' : w.pnl < 0 ? 'neg' : ''}">${w.pnl >= 0 ? '+' : '−'}$${Math.abs(w.pnl).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2})}</span>`;
   const wkS = w.n ? `${w.w}W · ${w.l}L · ${w.n} trade${w.n === 1 ? '' : 's'}` : 'No trades closed yet';
   el.innerHTML =
-    tile('cmd-bots ' + (bots ? (allOk ? 'is-ok' : 'is-down') : ''), "switchView('alerts')", 'Bots', `<span class="cmd-bots-row">${botsV}</span>`, botsS, 'BTC, Gold and Alts alert bots on the office laptop') +
+    tile('cmd-bots ' + (bots ? (allOk ? 'is-ok' : 'is-down') : ''), "switchView('alerts')", 'Bots', `<span class="cmd-bots-row">${botsV}</span>`, botsS, 'Gold alert bot on the office laptop') +
     tile('', "switchView('alerts')", 'Last alert', alertV, a ? _cmdAgo(a.alert_at) : 'Trade Alerts', 'Open Trade Alerts') +
     tile('', "switchView('news')", 'Next news', newsV, newsS, 'Open the Economic Calendar') +
     tile('', "switchView('journal')", "Today's P&L", pnlV, `${t.n} trade${t.n === 1 ? '' : 's'} closed today`, 'Open Trade Journals') +
