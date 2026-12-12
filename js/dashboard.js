@@ -12789,7 +12789,7 @@ function finAccountCardHTML(a){
         ${iconImg}
         <div class="fin-acc-card-titlewrap">
           <div style="font-weight:700;font-size:15px;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(a.account_name)}</div>
-          ${a.card_number ? `<div style="font-size:11px;color:var(--muted);font-family:'IBM Plex Mono',monospace;">•••• ${escapeHtml(a.card_number)}</div>` : ''}
+          ${a.card_number ? `<div style="font-size:11px;color:var(--muted);font-family:'IBM Plex Mono',monospace;">•••• ${escapeHtml(a.card_number.split(',').join(' · '))}</div>` : ''}
         </div>
         <span class="pill pill-muted fin-acc-card-currency">${escapeHtml(a.currency)}</span>
       </div>
@@ -13238,7 +13238,7 @@ function openFinAccountModal(id, parentIdForNew){
   document.getElementById('finAccCurrency').innerHTML = FINANCE_OPTIONS.currencies.map(c => `<option value="${c}" ${(isSub ? parent?.currency : a?.currency) === c ? 'selected' : ''}>${c}</option>`).join('');
   document.getElementById('finAccCurrency').disabled = isSub;
   document.getElementById('finAccName').value = a?.account_name || '';
-  document.getElementById('finAccCardNumber').value = a?.card_number || '';
+  document.getElementById('finAccCardNumber').value = (a?.card_number || '').split(',').join(', ');
   document.getElementById('finAccBalance').value = a?.current_balance ?? '';
   document.getElementById('finAccLimit').value = a?.credit_limit ?? '';
   document.getElementById('finAccBillDay').value = a?.billing_day ?? '';
@@ -13303,7 +13303,7 @@ async function saveFinAccount(){
   const oldBalance = editingAccBefore ? (Number(editingAccBefore.current_balance) || 0) : null;
   // Last-4-digits only, on purpose — enough for transaction matching, and
   // nothing usable leaks if the data ever does.
-  const cardDigits = document.getElementById('finAccCardNumber').value.replace(/\D/g,'').slice(-4);
+  const cardDigits = [...new Set((document.getElementById('finAccCardNumber').value.match(/\d+/g) || []).map(d => d.slice(-4)).filter(d => d.length >= 3))].join(',');
   const payload = {
     account_name: name,
     account_class: finAccountModalParentId ? 'Debit' : cls,
@@ -14013,8 +14013,24 @@ function onFinTxEasyAddFormatChange(){
 // computed live, not set from a bank-reported snapshot).
 // Also the card "Payment" alert (online/merchant payments, same Expense):
 // "Payment of AED 69.60 to TABBY with Credit Card ending 8491. Avl Cr. Limit is AED 15,685.32."
+function _finAccByCard(last){
+  return FIN_ACCOUNTS.find(a => String(a.card_number || '').split(',').includes(last));
+}
+function _parseChargedAlert(raw){
+  const s = String(raw || '').replace(/\s+/g, ' ').trim();
+  const m = s.match(/([a-z]{3})\s*([\d,]+\.?\d*)\s+is\s+charged\s+on\s+your\s+(?:debit|credit)\s+card\s+[\d*xX]*?(\d{4})\s+from\s+(.+?)\s+on\s+(\d{1,2})\/(\d{1,2})(?:\/(\d{2,4}))?/i);
+  if(!m) return null;
+  const now = new Date();
+  const d = +m[5], mo = +m[6];
+  let y = m[7] ? (+m[7] < 100 ? 2000 + +m[7] : +m[7]) : now.getFullYear();
+  if(!m[7] && new Date(y, mo - 1, d) - now > 2 * 864e5) y--;
+  const date = (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) ? `${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}` : null;
+  return { currency: m[1].toUpperCase(), amount: parseFloat(m[2].replace(/,/g,'')), cardLast: m[3], merchant: m[4].trim(), date };
+}
 function parseFinTxEasyAddText(raw){
-  const p = raw.match(/payment of\s+[a-z]{2,4}\s*([\d,]+\.?\d*)\s+to\s+(.+?)\s+with\s+credit\s+card\s+ending\s+(\d{3,6})\s*\.?\s*avl\.?\s*cr\.?\s*limit/i);
+  const c = _parseChargedAlert(raw);
+  if(c) return { amount: c.amount, cardLast: c.cardLast, merchant: c.merchant, date: c.date };
+  const p =raw.match(/payment of\s+[a-z]{2,4}\s*([\d,]+\.?\d*)\s+to\s+(.+?)\s+with\s+credit\s+card\s+ending\s+(\d{3,6})\s*\.?\s*avl\.?\s*cr\.?\s*limit/i);
   if(p) return {
     amount: parseFloat(p[1].replace(/,/g,'')),
     cardLast: p[3].slice(-4),
@@ -14737,7 +14753,7 @@ function parseBudAlert(raw){
   if(m) return { currency: m[1].toUpperCase(), amount: num(m[2]), cardLast: m[3].slice(-4), merchant: m[4].trim() };
   m = s.match(/payment of\s+([a-z]{3})\s*([\d,]+\.?\d*)\s+to\s+(.+?)\s+with\s+(?:debit|credit)\s+card\s+ending\s+(\d{3,6})/i);
   if(m) return { currency: m[1].toUpperCase(), amount: num(m[2]), cardLast: m[4].slice(-4), merchant: m[3].trim() };
-  return null;
+  return _parseChargedAlert(s);
 }
 function openBudEasyAddModal(){
   document.getElementById('budEasyAddInput').value = '';
@@ -14760,7 +14776,7 @@ function proceedBudEasyAdd(){
   const p = parseBudAlert(document.getElementById('budEasyAddInput').value);
   if(!p || !(p.amount > 0)){ err.textContent = "Couldn't read that. Paste the full purchase alert from the bank."; return; }
   closeBudEasyAddModal();
-  openBudTxModal(null, { amount: p.amount, currency: p.currency === 'PHP' ? 'PHP' : 'AED', description: p.merchant, card_last: p.cardLast });
+  openBudTxModal(null, { amount: p.amount, currency: p.currency === 'PHP' ? 'PHP' : 'AED', description: p.merchant, card_last: p.cardLast, tx_date: p.date || undefined });
 }
 
 function openBudTxModal(id, prefill){
@@ -14989,7 +15005,7 @@ function parseFinTxEasyAdd(){
 
   const parsed = parseFinTxEasyAddText(raw);
   if(parsed){
-    const account = FIN_ACCOUNTS.find(a => a.card_number === parsed.cardLast);
+    const account = _finAccByCard(parsed.cardLast);
     if(!account){
       errEl.textContent = `No account found with card ending ${parsed.cardLast} — add that number under Edit on the right account first, or add it manually.`;
       return;
@@ -14999,6 +15015,7 @@ function parseFinTxEasyAdd(){
     openFinTxModal({
       amount: parsed.amount,
       accountId: account.id,
+      date: parsed.date,
       description: parsed.merchant,
       category,
       subcategory: guessFinSubcategory(parsed.merchant, category)
@@ -15008,7 +15025,7 @@ function parseFinTxEasyAdd(){
 
   const refund = parseFinTxEasyAddRefundText(raw);
   if(refund){
-    const account = FIN_ACCOUNTS.find(a => a.card_number === refund.cardLast);
+    const account = _finAccByCard(refund.cardLast);
     if(!account){
       errEl.textContent = `No account found with card ending ${refund.cardLast} — add that number under Edit on the right account first, or add it manually.`;
       return;

@@ -530,6 +530,12 @@ find/replace, try the LF form, then the CRLF form.
   `parseFinTxEasyAddRefundText`, 2026-11-10: Income on that card, category
   "Refund / Reimbursement", description "MERCHANT (refund)") and salary.
   The card is matched by `card_number` (last 4). `tests/sim-finrefund.js`.
+  2026-12-12: also "AED 23.00 is charged on your Debit card 511879******2389
+  from STORE on 11/12." (`_parseChargedAlert`, date is DD/MM, current year,
+  previous year if that lands in the future) in Finance AND Budget Easy Add;
+  the date is prefilled. An account's `card_number` may hold several last-4s
+  comma-joined ("0725,2389", typed "0725, 2389"); match via `_finAccByCard`.
+  Budget never needs a card (owner: only amount + store matter there).
   **Auto-paste** (2026-11-28, `_finEasyAddAutoPaste`): opening Easy Add reads
   the clipboard inside the button tap and fills the Text box, only when one of
   those parsers recognises it (iPhone shows its own "Paste" bubble to tap).
