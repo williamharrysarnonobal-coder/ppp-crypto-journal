@@ -726,7 +726,11 @@ find/replace, try the LF form, then the CRLF form.
   `renderFinNetWorth`). `PAYDAY_DOM = 26`. Salary (`_salarySettings().monthly_salary`,
   AED) − credit card bill of the month BEFORE the payday (owner: Dec 26 salary pays the
   November card; `_finMonthlyRecurringTotal + _finMonthTxTotal` of every Credit account,
-  same as Pay Bill) − fixed items = "Left after payday". ‹ › arrows in the header
+  same as Pay Bill) − fixed items = "Left after payday". Since 2026-12-16 (owner:
+  "ilagay mo hiwalay yung recurring") the card is two rows: "Card purchases"
+  (that month's card Expenses − refunds) and "Card recurring" (installments +
+  subscriptions, hidden when 0); `_paydayCardBill` returns `purchases` /
+  `recurring` next to `total`. ‹ › arrows in the header
   (`FIN_PAYDAY_OFFSET` 0/1, `finPaydayShift`; 2026-12-06 replaced the old "Next:"
   line) switch the whole box to the next payday, whose card is this month's "so far". Fixed items default to Housing 1000,
   Food Budget 500, Mama and Papa 1000, Savings 3000; edited in `#paydayPlanModal`

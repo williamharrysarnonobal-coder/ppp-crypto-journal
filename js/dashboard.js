@@ -11444,13 +11444,13 @@ function _paydayOn(now, offset){
 }
 function _paydayCardBill(payday, cur){
   const month = new Date(payday.getFullYear(), payday.getMonth() - 1, 1);
-  let total = 0, missing = false;
+  let total = 0, rec = 0, tx = 0, missing = false;
   FIN_ACCOUNTS.filter(a => a.account_class === 'Credit').forEach(a => {
-    const bill = _finMonthlyRecurringTotal(a.id, month) + _finMonthTxTotal(a.id, month);
-    const v = _finConvert(bill, a.currency || cur, cur);
-    if(v == null) missing = true; else total += v;
+    const r = _finConvert(_finMonthlyRecurringTotal(a.id, month), a.currency || cur, cur);
+    const t = _finConvert(_finMonthTxTotal(a.id, month), a.currency || cur, cur);
+    if(r == null || t == null) missing = true; else { rec += r; tx += t; total += r + t; }
   });
-  return { month, total: Math.max(0, total), missing };
+  return { month, total: Math.max(0, total), recurring: rec, purchases: tx, missing };
 }
 function _paydayBreakdown(payday){
   const cur = 'AED';
@@ -11489,7 +11489,8 @@ function renderFinPayday(){
       ${FIN_EYE_BTN}<button type="button" class="panel-share" title="Edit the fixed deductions" aria-label="Edit payday deductions" onclick="event.stopPropagation(); openPaydayPlanModal()"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button></div>
     <div class="fin-pay-rows">
       ${row('Salary', b.salary, 'plus', b.salaryCustom ? `set for ${mLabel(b.payday)}` : '')}
-      ${row('Credit card', b.card.total, 'minus', `${mLabel(b.card.month)} bill${soFar ? ' so far' : ''}${b.card.missing ? ' · some cards need an exchange rate' : ''}`)}
+      ${row('Card purchases', b.card.purchases, b.card.purchases < 0 ? 'plus' : 'minus', `${mLabel(b.card.month)}${soFar ? ' so far' : ''}${b.card.missing ? ' · some cards need an exchange rate' : ''}`)}
+      ${b.card.recurring ? row('Card recurring', b.card.recurring, 'minus', 'Installments & subscriptions') : ''}
       ${b.items.map(i => row(escapeHtml(i.name), i.amount, 'minus')).join('')}
     </div>
     <div class="fin-pay-left ${b.left < 0 ? 'is-neg' : ''}"><span>Left after payday</span><b><span>${b.left < 0 ? '−' : ''}${m(b.left)}</span>${php(b.left, true)}</b></div>`;
