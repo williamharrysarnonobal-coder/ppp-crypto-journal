@@ -826,6 +826,18 @@ find/replace, try the LF form, then the CRLF form.
 - **Menu drawer scroll lock** (2026-12-03): the phone menu (`.sidebar.mobile-open`)
   and the trade drawer (`.drawer-overlay.open`) join the `html:has(...)` overflow lock;
   the sidebar uses `100dvh` + `overscroll-behavior:contain` so it scrolls on its own.
+- **Real-data sweep 2026-12-17** (all 25 views + tabs at 390/1366, every button
+  clicked, full-page screenshots reviewed). Fixed: Reports kpi-grids use
+  auto-fit (3/4 tiles left an empty rule-coloured strip in the 8-col grid);
+  Reports loads the PHP rates itself and `_finRerenderPhp` re-renders it (a
+  PHP tx stayed "left out" until Finance was opened; note now says "no
+  exchange rate for its date yet"); Budget "Last period" with no earlier
+  period shows "—" + note (was 0.00 AED); trade page Details Date = close
+  date like the header (overnight trades showed two days); Payslip PDF
+  "typical" = lower median like the page (PDF averaged the middle two);
+  Market Hours help text times come from `data-et` (ET → UAE, DST-aware;
+  were summer-only 4pm/5:30pm); Finance equity curve: Income/Expense only
+  (a Correction counted as spending) and each date labelled once.
 - **Full-app sweep** (2026-12-01): headless sweep of all 26 views at 390 and
   1366 (NaN/undefined/Infinity/[object/"$-" text, horizontal overflow, broken
   images, JS errors), every visible button clicked (558) plus every button

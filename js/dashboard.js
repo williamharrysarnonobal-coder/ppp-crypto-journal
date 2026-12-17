@@ -10485,8 +10485,7 @@ function downloadSalaryPDF(){
   const done = months.filter(m => m.key !== nowKey);
   const totalNet = months.reduce((s,m) => s + m.net, 0);
   const nets = done.map(m => m.net).sort((a,b) => a - b);
-  const mid = Math.floor(nets.length / 2);
-  const typical = nets.length ? (nets.length % 2 ? nets[mid] : (nets[mid-1] + nets[mid]) / 2) : null;
+  const typical = nets.length ? nets[Math.floor((nets.length - 1) / 2)] : null;
   const short = typical != null ? Math.max(0, need - typical) : null;
   const streak = _salaryCurrentStreak(done, need);
   const cleared = done.filter(m => m.net >= need).length;
@@ -11113,6 +11112,7 @@ function _finLoadHistFx(){
 function _finRerenderPhp(){
   [renderFinDashboard, renderFinanceTransactions, renderFinanceAccounts, renderFinanceBudgets, renderFinanceRecurring].forEach(f => { try{ f(); }catch(_){} });
   try{ if(currentView === 'budget') renderBudget(); }catch(_){}
+  try{ if(currentView === 'reports') renderReportPreview(); }catch(_){}
   try{
     if(_finHistoryShownAccId != null && document.getElementById('finAccountDetailsModal')?.classList.contains('open')) renderFinAccountHistory(_finHistoryShownAccId);
   }catch(_){}
@@ -11897,7 +11897,7 @@ function renderFinDashEquityChart(chartTx, primary){
   if(finDashEquityChartRef) finDashEquityChartRef.destroy();
 
   const sameCurrency = chartTx
-    .filter(t => _finTxCurrency(t) === primary)
+    .filter(t => _finTxCurrency(t) === primary && (t.tx_type === 'Income' || t.tx_type === 'Expense'))
     .slice()
     .sort((a,b) => (a.tx_date < b.tx_date ? -1 : (a.tx_date > b.tx_date ? 1 : (a.id||0) - (b.id||0))));
 
@@ -11913,7 +11913,8 @@ function renderFinDashEquityChart(chartTx, primary){
   const labels = [], data = [];
   sameCurrency.forEach(t => {
     running = Number((running + (t.tx_type === 'Income' ? (Number(t.amount)||0) : -(Number(t.amount)||0))).toFixed(2));
-    labels.push(new Date(t.tx_date+'T00:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'}));
+    const lbl = new Date(t.tx_date+'T00:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'});
+    labels.push(labels.some(x => x === lbl) ? '' : lbl);
     data.push(running);
   });
 
@@ -11963,7 +11964,7 @@ function renderFinDashEquityChart(chartTx, primary){
         }
       },
       scales: {
-        x: { display: labels.length < 30, ticks:{color:cssVar('--muted'), font:{size:10}}, grid:{color:cssVar('--rule')} },
+        x: { display: labels.length < 30, ticks:{color:cssVar('--muted'), font:{size:10}, autoSkip:false, maxRotation:0}, grid:{color:cssVar('--rule')} },
         y: { ticks:{color:cssVar('--muted'), font:{size:10}, callback: v => finMoney(v, primary)}, grid:{color:cssVar('--rule')} }
       }
     }
@@ -14660,7 +14661,8 @@ function renderBudget(){
   const addedAll = _budSum(topsAll, 'AED') || 0;
   sumEl.innerHTML = tile(`This ${word}`, cur ? _budBuys(all.filter(t => _budInScope(t, cur))) : [],
       cur ? _budVsLastHtml(cur, prev) + _budLimitHtml(cur) : `<div class="bud-tile-s">No period covers today.</div><button class="bud-limit-set" onclick="openBudPeriodsModal()">Start a new period</button>`)
-    + tile(`Last ${word}`, prev ? _budBuys(all.filter(t => _budInScope(t, prev))) : [], prev ? `<div class="bud-tile-s">${escapeHtml(prev.label)}</div><div class="bud-limit">${_budResultHtml(prev)}</div>` : '')
+    + (prev ? tile(`Last ${word}`, _budBuys(all.filter(t => _budInScope(t, prev))), `<div class="bud-tile-s">${escapeHtml(prev.label)}</div><div class="bud-limit">${_budResultHtml(prev)}</div>`)
+      : `<div class="bud-tile"><div class="bud-tile-k">Last ${word}</div><div class="bud-tile-v">—</div><div class="bud-tile-s">No earlier ${word} yet. It shows here once this one ends.</div></div>`)
     + tile('All time', buysAll, (addedAll > 0 ? `<div class="bud-tile-s">${finMoney(addedAll, 'AED')} ${_budPhpLocked(topsAll)} added in total</div>` : '') + `<div class="bud-limit">${_budAllTimeHtml(buysAll, scopes)}</div>`);
 
   // Category filter: Finance's list + any category already used on a row.
@@ -20880,7 +20882,7 @@ function _renderTradeDetails(row){
       <div title="${row._qtyLots ? `Saved as ${row._qtyLots} lots; worked out as units (1 lot = ${row._qtyLotSize}).` : ''}"><b>${_tpNum(row.position_size)}${row._qtyLots ? ` <small class="tp-lots">${row._qtyLots} lots</small>` : ''}</b><span>Quantity</span></div>
     </div>
     <div class="tp-sec">
-      ${line('Date', d ? escapeHtml(d.toLocaleDateString(undefined, { weekday:'short', month:'short', day:'numeric', year:'numeric' })) : '')}
+      ${line('Date', (row.close_date || d) ? escapeHtml(new Date(row.close_date || d).toLocaleDateString('en-US', { weekday:'short', month:'short', day:'numeric', year:'numeric' })) : '')}
       ${line('Session', sess ? `${escapeHtml(sess)}${dur ? `<small>${escapeHtml(dur)} · ${fmtTime(row.open_date)} – ${fmtTime(row.close_date)}</small>` : ''}` : '')}
       ${line('Entry / Exit', `${_tpNum(row.entry_price)} / ${_tpNum(row.close_price)}`)}
       ${line('SL / TP', has(row.sl_price) || has(row.tp_price) ? `${_tpNum(row.sl_price)} / ${_tpNum(row.tp_price)}` : '')}
@@ -34881,6 +34883,7 @@ function renderReportPreview(){
   const trading = _reportTradingStats(start, end);
   const paper = _reportPaperStats(start, end);
   const finance = _reportFinanceStats(start, end);
+  if(finance.skipped) _finLoadHistFx();
   const mood = _reportMoodStats(start, end);
   const insight = _reportMoodInsightData(_reportMoodPnlBreakdown(trading, mood));
   const cur = finance.currency;
@@ -34939,7 +34942,7 @@ function renderReportPreview(){
           <div class="kpi"><div class="label">Net</div><div class="value ${finance.net>=0?'pos':'neg'}">${finMoney(finance.net, cur)}</div></div>
         </div>
         ${finance.topCategory ? `<div style="margin-top:14px;font-size:12.5px;color:var(--muted);">Top category: <span style="color:var(--ink);font-weight:600;">${escapeHtml(finance.topCategory.name)}</span> — ${finMoney(finance.topCategory.amount, cur)}</div>` : ''}
-        ${finance.skipped ? `<div style="margin-top:8px;font-size:11.5px;color:var(--muted);">${finance.skipped} transaction${finance.skipped===1?'':'s'} in another currency ${finance.skipped===1?'is':'are'} left out — mixing currencies in one total would make it meaningless.</div>` : ''}
+        ${finance.skipped ? `<div style="margin-top:8px;font-size:11.5px;color:var(--muted);">${finance.skipped} transaction${finance.skipped===1?'':'s'} in another currency ${finance.skipped===1?'is':'are'} left out — no exchange rate for ${finance.skipped===1?'its':'their'} date yet. It is added once the rate loads.</div>` : ''}
       ` : `<div class="report-empty">No ${cur} income or expenses in this period.</div>`}
     </div>
 
@@ -34991,6 +34994,7 @@ function downloadReportPDF(){
   const trading = _reportTradingStats(start, end);
   const paper = _reportPaperStats(start, end);
   const finance = _reportFinanceStats(start, end);
+  if(finance.skipped) _finLoadHistFx();
   const mood = _reportMoodStats(start, end);
   const insight = _reportMoodInsightData(_reportMoodPnlBreakdown(trading, mood));
   const cur = finance.currency;
@@ -36023,6 +36027,12 @@ function renderMarketHours(){
   const now = Date.now();
   const notify = _mhNotifySet();
   const dxb = _tzOffsetHours('Asia/Dubai', new Date(now));
+  const nyOff = _tzOffsetHours('America/New_York', new Date(now));
+  document.querySelectorAll('.mh-help [data-et]').forEach(el => {
+    const [h, m] = el.dataset.et.split(':').map(Number);
+    const t = ((h + dxb - nyOff) % 24 + 24) % 24;
+    el.textContent = `${t % 12 || 12}${m ? ':' + String(m).padStart(2, '0') : ''}${t < 12 ? 'am' : 'pm'}`;
+  });
   // Simula ng araw ngayon sa Dubai, sa UTC ms.
   const today = _mhDayIso(now);
   const dayStart = Date.UTC(+today.slice(0, 4), +today.slice(5, 7) - 1, +today.slice(8, 10)) - dxb * 3600000;

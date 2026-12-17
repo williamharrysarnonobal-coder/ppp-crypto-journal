@@ -821,6 +821,7 @@
   .kpi-bar-fill{height:100%;border-radius:3px;transition:width .3s ease;}
   .kpi-dual-bar{display:flex;height:5px;border-radius:3px;overflow:hidden;margin-top:10px;background:var(--rule);}
   @media(max-width:1200px){.kpi-grid{grid-template-columns:repeat(4,1fr);}}
+  .report-section .kpi-grid{grid-template-columns:repeat(auto-fit,minmax(150px,1fr));}
   @media(max-width:640px){.kpi-grid{grid-template-columns:repeat(2,1fr);}}
   /* Pito ang KPI ng Dashboard: pitong column, at sa 4 at 2 na column ang huli
      ang pumupuno sa natitirang puwang para walang bakanteng kahon. Sa
