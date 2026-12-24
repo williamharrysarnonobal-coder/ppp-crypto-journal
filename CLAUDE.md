@@ -730,7 +730,13 @@ find/replace, try the LF form, then the CRLF form.
   "ilagay mo hiwalay yung recurring") the card is two rows: "Card purchases"
   (that month's card Expenses − refunds) and "Card recurring" (installments +
   subscriptions, hidden when 0); `_paydayCardBill` returns `purchases` /
-  `recurring` next to `total`. ‹ › arrows in the header
+  `recurring` next to `total`. Since 2026-12-24 (owner) the Food Budget item (first
+  plan item named /food/i) adds HALF of the Budget page over-spend (`_paydayBudgetOver`):
+  the budget period containing the day before that payday (Nov 26 – Dec 26 → Dec 26
+  payday; owner picked this over the next payday, knowing it can still grow until the
+  period ends), over = spent − (limit + added). Row note "500.00 + 90.90 (half of
+  181.79 over budget, …)". No over / no period = plain amount. Loads BUD_TXNS if needed.
+  ‹ › arrows in the header
   (`FIN_PAYDAY_OFFSET` 0/1, `finPaydayShift`; 2026-12-06 replaced the old "Next:"
   line) switch the whole box to the next payday, whose card is this month's "so far". Fixed items default to Housing 1000,
   Food Budget 500, Mama and Papa 1000, Savings 3000; edited in `#paydayPlanModal`

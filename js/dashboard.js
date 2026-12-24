@@ -11452,12 +11452,37 @@ function _paydayCardBill(payday, cur){
   });
   return { month, total: Math.max(0, total), recurring: rec, purchases: tx, missing };
 }
+let _paydayBudLoading = false;
+function _paydayBudgetOver(payday){
+  if(!Array.isArray(BUD_TXNS)){
+    if(!_paydayBudLoading && typeof USER_ACCESS_TOKEN !== 'undefined' && USER_ACCESS_TOKEN){
+      _paydayBudLoading = true;
+      loadBudget().then(() => { try{ renderFinPayday(); }catch(_){} });
+    }
+    return null;
+  }
+  const day = _finIsoDay(new Date(payday.getFullYear(), payday.getMonth(), payday.getDate() - 1));
+  const sc = _budScopes().find(s => s.period && s.limit && day >= s.from && day <= s.to);
+  if(!sc) return null;
+  const m = _budScopeMoney(sc);
+  if(m.spent == null) return null;
+  const over = Math.round((m.spent - m.budget) * 100) / 100;
+  return over > 0 ? { sc, over, half: Math.round(over / 2 * 100) / 100 } : null;
+}
 function _paydayBreakdown(payday){
   const cur = 'AED';
   const sal = _paydaySalary(payday);
   const salary = sal.amount;
   const card = _paydayCardBill(payday, cur);
   const items = _paydayPlan();
+  const bo = _paydayBudgetOver(payday);
+  const food = bo && items.find(i => /food/i.test(i.name));
+  if(food){
+    food.base = food.amount;
+    food.amount = Math.round((food.amount + bo.half) * 100) / 100;
+    const n2 = v => Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    food.sub = `${n2(food.base)} + ${n2(bo.half)} (half of ${n2(bo.over)} over budget, ${_budRangeLabel(bo.sc.from, bo.sc.to)})`;
+  }
   const fixed = items.reduce((s, i) => s + i.amount, 0);
   return { payday, cur, salary, salaryCustom: sal.custom, card, items, left: salary - card.total - fixed };
 }
@@ -11491,7 +11516,7 @@ function renderFinPayday(){
       ${row('Salary', b.salary, 'plus', b.salaryCustom ? `set for ${mLabel(b.payday)}` : '')}
       ${row('Card purchases', b.card.purchases, b.card.purchases < 0 ? 'plus' : 'minus', `${mLabel(b.card.month)}${soFar ? ' so far' : ''}${b.card.missing ? ' · some cards need an exchange rate' : ''}`)}
       ${b.card.recurring ? row('Card recurring', b.card.recurring, 'minus', 'Installments & subscriptions') : ''}
-      ${b.items.map(i => row(escapeHtml(i.name), i.amount, 'minus')).join('')}
+      ${b.items.map(i => row(escapeHtml(i.name), i.amount, 'minus', i.sub ? `<span class="fin-balance">${escapeHtml(i.sub)}</span>` : '')).join('')}
     </div>
     <div class="fin-pay-left ${b.left < 0 ? 'is-neg' : ''}"><span>Left after payday</span><b><span>${b.left < 0 ? '−' : ''}${m(b.left)}</span>${php(b.left, true)}</b></div>`;
 }function openPaydayPlanModal(){
