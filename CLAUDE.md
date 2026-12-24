@@ -745,6 +745,9 @@ find/replace, try the LF form, then the CRLF form.
   Salary per payday (owner: "baka maiba iba"): the modal has a Salary box for the
   coming and the next payday, stored as `salary: {"YYYY-MM": amount}` in the same
   object; empty = `monthly_salary` from Payslip vs P&L. A set month shows "set for <Month>".
+  Since 2026-12-24 (owner: "kung magkano naging salary ko") a recorded Salary Income
+  (category/subcategory /salary/i) dated payday −12 … +6 days WINS over both
+  (`_paydayReceived`, shows "received Dec 24"); none yet = set/default, "expected".
 - **Finance Year Overview tab** (2026-12-06, owner: "calendar type" like the Trade one):
   Finance subnav `data-tab="year"`, `#financePanel-year`, `renderFinYearOverview()`,
   `FIN_YEAR` + `shiftFinYear`. Reuses the Trade `.yo-*` classes. Income/Expense only

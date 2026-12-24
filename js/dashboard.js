@@ -11426,7 +11426,24 @@ function _paydayStore(){
   return s && typeof s === 'object' ? s : {};
 }
 function _paydayKey(d){ return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
+function _paydayReceived(payday){
+  const from = _finIsoDay(new Date(payday.getFullYear(), payday.getMonth(), payday.getDate() - 12));
+  const to = _finIsoDay(new Date(payday.getFullYear(), payday.getMonth(), payday.getDate() + 6));
+  let amount = 0, date = null;
+  (FIN_TXNS || []).forEach(t => {
+    if(t.tx_type !== 'Income' || !t.tx_date || t.tx_date < from || t.tx_date > to) return;
+    if(!/salary/i.test(t.category || '') && !/salary/i.test(t.subcategory || '')) return;
+    const acc = (FIN_ACCOUNTS || []).find(a => a.id === t.account_id);
+    const v = _finConvert(Number(t.amount) || 0, (acc && acc.currency) || 'AED', 'AED');
+    if(v == null) return;
+    amount += v;
+    if(!date || t.tx_date > date) date = t.tx_date;
+  });
+  return amount > 0 ? { amount: Math.round(amount * 100) / 100, date } : null;
+}
 function _paydaySalary(payday){
+  const got = _paydayReceived(payday);
+  if(got) return { amount: got.amount, custom: false, received: got.date };
   const v = Number((_paydayStore().salary || {})[_paydayKey(payday)]);
   return v > 0 ? { amount: v, custom: true } : { amount: Number(_salarySettings().monthly_salary) || 0, custom: false };
 }
@@ -11484,7 +11501,7 @@ function _paydayBreakdown(payday){
     food.sub = `${n2(food.base)} + ${n2(bo.half)} (half of ${n2(bo.over)} over budget, ${_budRangeLabel(bo.sc.from, bo.sc.to)})`;
   }
   const fixed = items.reduce((s, i) => s + i.amount, 0);
-  return { payday, cur, salary, salaryCustom: sal.custom, card, items, left: salary - card.total - fixed };
+  return { payday, cur, salary, salaryCustom: sal.custom, salaryReceived: sal.received || null, card, items, left: salary - card.total - fixed };
 }
 let FIN_PAYDAY_OFFSET = 0;
 function finPaydayShift(d){
@@ -11513,7 +11530,7 @@ function renderFinPayday(){
     <div class="fin-networth-label">${nav(-1, off === 0, 'This payday')}${off ? 'Next payday' : 'Payday'} ${when}<span class="fin-pay-date">${dLabel(b.payday)}</span>${nav(1, off === 1, 'Next payday')}
       ${FIN_EYE_BTN}<button type="button" class="panel-share" title="Edit the fixed deductions" aria-label="Edit payday deductions" onclick="event.stopPropagation(); openPaydayPlanModal()"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg></button></div>
     <div class="fin-pay-rows">
-      ${row('Salary', b.salary, 'plus', b.salaryCustom ? `set for ${mLabel(b.payday)}` : '')}
+      ${row('Salary', b.salary, 'plus', b.salaryReceived ? `received ${dLabel(new Date(b.salaryReceived + 'T00:00:00'))}` : b.salaryCustom ? `set for ${mLabel(b.payday)}` : 'expected')}
       ${row('Card purchases', b.card.purchases, b.card.purchases < 0 ? 'plus' : 'minus', `${mLabel(b.card.month)}${soFar ? ' so far' : ''}${b.card.missing ? ' · some cards need an exchange rate' : ''}`)}
       ${b.card.recurring ? row('Card recurring', b.card.recurring, 'minus', 'Installments & subscriptions') : ''}
       ${b.items.map(i => row(escapeHtml(i.name), i.amount, 'minus', i.sub ? `<span class="fin-balance">${escapeHtml(i.sub)}</span>` : '')).join('')}
