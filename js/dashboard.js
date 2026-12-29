@@ -9366,6 +9366,7 @@ async function downloadAllData(){
    (limit 1): ang column na wala ay sinasagot ng PostgREST ng error. Walang
    isinusulat. */
 const DB_CHECKS = [
+  { file:'supabase_finance_recurring_pause.sql', what:'Pause / Resume on Finance subscriptions', table:'finance_recurring', col:'pauses' },
   { file:'supabase_trading_journal_review_fields.sql', what:'Mistakes, Entry/Exit Emotion, Trade Management on trades', table:'trading_journal', col:'mistakes,entry_emotion,exit_emotion,trade_management' },
   { file:'supabase_position_setups_entry_emotion.sql', what:'Entry Emotion on Pending Setups', table:'position_setups', col:'entry_emotion' },
   { file:'supabase_position_setups_areas_exit_emotion.sql', what:'Areas & Emotions on Pending Setups (Entry/SL/TP Area, Exit Emotion)', table:'position_setups', col:'entry_area,sl_area,tp_area,exit_emotion' },
@@ -13132,7 +13133,7 @@ function openFinAccountDetailsModal(accountId, backToId){
     <div id="finRecList-${slug}" style="display:none;">
       ${recurringItems.length ? recurringItems.map(x => `
         <div class="fin-acc-details-row fin-rec-item">
-          <span>${escapeHtml(x.r.name || x.r.kind || 'Item')}${x.isInstallment ? `<span style="color:var(--muted);font-size:10.5px;margin-left:6px;">installment</span>` : ''}${!x.counted ? `<span style="color:var(--muted);font-size:10.5px;margin-left:6px;">${x.inTx ? 'already in Transactions' : escapeHtml(x.r.cycle || '') + ' — not billed monthly'}</span>` : ''}</span>
+          <span>${escapeHtml(x.r.name || x.r.kind || 'Item')}${x.isInstallment ? `<span style="color:var(--muted);font-size:10.5px;margin-left:6px;">installment</span>` : ''}${!x.counted ? `<span style="color:var(--muted);font-size:10.5px;margin-left:6px;">${x.inTx ? 'already in Transactions' : x.paused ? 'paused' : escapeHtml(x.r.cycle || '') + ' — not billed monthly'}</span>` : ''}</span>
           <span${x.counted ? '' : ' style="color:var(--muted);"'}>${finMoney(x.amount, a.currency)}</span>
         </div>
       `).join('') : `<div class="fin-acc-details-row fin-rec-item"><span style="color:var(--muted);">No recurring items on this account.</span><span></span></div>`}
@@ -15812,6 +15813,47 @@ function _finSubSinceHtml(r){
   }
   return `<div class="fin-sub-since">Since ${since} · ${txs.length} payment${txs.length === 1 ? '' : 's'} · ${finMoney(paid, cur)} total</div>`;
 }
+function _finMonthKey(d){ return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0'); }
+function _finSubPauses(r){ return Array.isArray(r && r.pauses) ? r.pauses.filter(p => p && /^\d{4}-\d{2}$/.test(p.from)) : []; }
+function _finSubPausedIn(r, monthDate){
+  if(!r || r.kind !== 'Subscription') return false;
+  const k = _finMonthKey(monthDate);
+  return _finSubPauses(r).some(p => p.from <= k && (!p.to || k <= p.to));
+}
+function _finSubOpenPause(r){ return _finSubPauses(r).find(p => !p.to) || null; }
+async function toggleFinSubPause(id){
+  const r = FIN_RECURRING.find(x => x.id === id);
+  if(!r) return;
+  const now = new Date();
+  const k = _finMonthKey(now);
+  const prev = _finMonthKey(new Date(now.getFullYear(), now.getMonth() - 1, 1));
+  const mName = now.toLocaleDateString('en-US', { month: 'long', year: 'numeric' });
+  let list = _finSubPauses(r).map(p => ({ from: p.from, to: p.to || null }));
+  const open = list.find(p => !p.to);
+  if(open){
+    if(!(await customConfirm(`Resume ${r.name}? It is added to card bills again from ${mName}.`, 'Resume'))) return;
+    if(open.from > prev) list = list.filter(p => p !== open); else open.to = prev;
+  }else{
+    if(!(await customConfirm(`Pause ${r.name}? It is not added to card bills from ${mName} until you resume it. A real ${r.name} charge in Transactions still counts.`, 'Pause'))) return;
+    list.push({ from: k, to: null });
+  }
+  const res = await _finPatchRecurring(id, { pauses: list });
+  if(!res.ok){ await customAlert(`Couldn't save: ${res.error}. Run supabase_finance_recurring_pause.sql in Supabase, then try again.`); return; }
+  r.pauses = list;
+  try{ renderFinanceRecurring(); }catch(_){}
+  try{ renderFinanceAccounts(); }catch(_){}
+  try{ renderFinNetWorth(); }catch(_){}
+}
+function _finSubPauseBtn(r){
+  const on = !!_finSubOpenPause(r);
+  return `<button class="drawer-secondary-btn" style="padding:4px 8px;font-size:11px;color:var(--ink);" title="${on ? 'Resume' : 'Pause'} this subscription" onclick="toggleFinSubPause(${r.id})">${on ? 'Resume' : 'Pause'}</button>`;
+}
+function _finSubPausedPill(r){
+  const p = _finSubOpenPause(r);
+  if(!p) return '';
+  const d = new Date(p.from + '-01T00:00:00').toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+  return `<span class="pill pill-muted">Paused since ${d}</span>`;
+}
 function _finMonthlyRecurringItems(accountId, monthDate){
   return _finRecBilledIn(accountId, monthDate)
     .map(r => {
@@ -15820,10 +15862,11 @@ function _finMonthlyRecurringItems(accountId, monthDate){
       // Expense is NOT added again (it would double the bill). Only a month
       // with no charge logged yet uses the subscription price.
       const inTx = !isInstallment && _finSubTxns(r).some(t => _finSameMonth(t.tx_date, monthDate));
+      const paused = !isInstallment && !inTx && _finSubPausedIn(r, monthDate);
       const amount = isInstallment
         ? (Number(r.total_amount) || 0) / Math.max(1, Number(r.total_payments) || 1)
-        : (!inTx && (r.cycle || 'Monthly') === 'Monthly' ? (Number(r.price) || 0) : 0);
-      return { r, amount, isInstallment, inTx, counted: amount > 0 };
+        : (!inTx && !paused && (r.cycle || 'Monthly') === 'Monthly' ? (Number(r.price) || 0) : 0);
+      return { r, amount, isInstallment, inTx, paused, counted: amount > 0 };
     })
     .sort((a,b) => b.amount - a.amount);
 }
@@ -15899,6 +15942,7 @@ async function _markOneRecPaid(r){
     // already tracks them. On a CREDIT card, the month's subscription charge
     // and its payment land in the same click, so Owed nets to zero — only
     // the tracking advances. On a DEBIT account the cash actually leaves.
+    if(_finSubPausedIn(r, _finPreviousMonthLabel()) && !_finSubTxns(r).some(t => _finSameMonth(t.tx_date, _finPreviousMonthLabel()))) return { ok: true };
     const acc = FIN_ACCOUNTS.find(x => x.id === r.account_id);
     if(!acc || acc.account_class !== 'Credit'){
       await _adjustFinAccountBalance(r.account_id, -(Number(r.price) || 0));
@@ -16318,7 +16362,7 @@ function renderFinanceRecurring(){
     // Subscriptions DO track their own last_billed per item, so this reads
     // straight off that instead of the linked account's last_bill_paid.
     const cycleAlreadyPaid = _finBillPaidCovers(r.last_billed, _finPreviousMonthLabel());
-    const dueCell = _finRecDueCellHtml(r, { alreadyPaid: cycleAlreadyPaid });
+    const dueCell = _finSubPausedPill(r) || _finRecDueCellHtml(r, { alreadyPaid: cycleAlreadyPaid });
     return `
       <tr>
         <td>${escapeHtml(r.name)}<div style="font-size:10.5px;color:var(--muted);">${escapeHtml(_finAccountName(r.account_id))}</div>${_finSubSinceHtml(r)}</td>
@@ -16327,6 +16371,7 @@ function renderFinanceRecurring(){
         <td style="white-space:nowrap;">${dueCell}</td>
         <td>${escapeHtml(r.notes || '—')}</td>
         <td style="text-align:right;white-space:nowrap;">
+          ${_finSubPauseBtn(r)}
           <button class="drawer-secondary-btn" style="padding:4px 8px;font-size:11px;color:var(--ink);border-color:var(--accent);" title="Edit" onclick="openFinRecModal('Subscription', ${r.id})">${editIconSVG()}</button>
           <button class="drawer-danger-btn" style="padding:4px 10px;font-size:11px;margin-left:4px;" onclick="deleteFinRec(${r.id})">${deleteIconSVG()}</button>
         </td>
@@ -16336,7 +16381,7 @@ function renderFinanceRecurring(){
 
   document.getElementById('finSubCardGrid').innerHTML = subs.map(r => {
     const cycleAlreadyPaid = _finBillPaidCovers(r.last_billed, _finPreviousMonthLabel());
-    const dueCell = _finRecDueCellHtml(r, { alreadyPaid: cycleAlreadyPaid });
+    const dueCell = _finSubPausedPill(r) || _finRecDueCellHtml(r, { alreadyPaid: cycleAlreadyPaid });
     return `
       <div class="account-card">
         <div class="fin-acc-card-head">
@@ -16352,6 +16397,7 @@ function renderFinanceRecurring(){
         ${r.notes ? `<div style="font-size:12px;color:var(--muted);margin-top:8px;font-style:italic;">${escapeHtml(r.notes)}</div>` : ''}
         <div class="fin-acc-card-actions">
           <div class="fin-acc-card-actions-btns">
+            ${_finSubPauseBtn(r)}
             <button class="drawer-secondary-btn" style="padding:4px 8px;font-size:11px;color:var(--ink);border-color:var(--accent);" title="Edit" onclick="openFinRecModal('Subscription', ${r.id})">${editIconSVG()}</button>
             <button class="drawer-danger-btn" style="padding:4px 10px;font-size:11px;margin-left:0;" onclick="deleteFinRec(${r.id})">${deleteIconSVG()}</button>
           </div>

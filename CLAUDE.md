@@ -444,6 +444,14 @@ find/replace, try the LF form, then the CRLF form.
   `addPanelShareButtons`, the 3 total tiles via their own button
   (`shareBudTile` → `sharePanel`); Add/Easy Add, filters and the Add money /
   Start period links are filtered out of the picture.
+- **Subscription Pause / Resume** (2026-12-29, owner stopped Netflix for a while):
+  `finance_recurring.pauses` jsonb `[{from:'YYYY-MM', to:'YYYY-MM'|null}]`
+  (supabase_finance_recurring_pause.sql, applied via MCP, in DB_CHECKS). Pause = from
+  this month, open-ended; Resume closes it at last month (same-month resume removes
+  it). A paused month adds 0 to the card bill (`_finSubPausedIn` in
+  `_finMonthlyRecurringItems`, row says "paused") unless a real charge is in
+  Transactions; Paid skips it (no last_billed, no debit balance move). Card/row shows
+  "Paused since Mon YYYY" + Pause/Resume button (`toggleFinSubPause`). History kept.
 - `tests/sim-finance-bill.js` runs Paid/Undo end-to-end on the owner's real numbers.
 - **Credit card payments per month** chart on the Finance Dashboard (2026-11-26,
   `_finCardPayMonthly`, `renderFinCardPayments`, called from
