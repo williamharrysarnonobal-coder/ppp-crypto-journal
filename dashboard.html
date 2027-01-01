@@ -2208,12 +2208,13 @@
       <div class="bud-per-form-t" id="budPerFormTitle">New period</div>
       <div class="bud-per-dates">
         <div class="field-row"><label>Start</label><input id="budPerStart" type="date" onchange="onBudPerStartChange()"></div>
-        <div class="field-row"><label>End</label><input id="budPerEnd" type="date"></div>
+        <div class="field-row"><label>End</label><input id="budPerEnd" type="date" onchange="_budAutoNoteSync()"></div>
       </div>
       <div class="field-row">
         <label>Budget (AED)</label>
         <input id="budPerLimit" type="number" step="any" inputmode="decimal" placeholder="e.g. 1500">
       </div>
+      <div id="budPerAutoNote" class="bud-per-sub" style="display:none;margin-top:-4px;"></div>
       <div id="budSetError" class="auth-error"></div>
       <button class="ai-btn" style="margin-top:10px;width:100%;" onclick="saveBudPeriod()">Save period</button>
       <button class="drawer-secondary-btn" style="margin-top:8px;width:100%;display:none;" id="budPerCancel" onclick="_budResetPeriodForm()">Cancel edit</button>
@@ -3305,7 +3306,7 @@
 
 <script src="js/supabase.js"></script>
 <script src="js/auth.js?v=2"></script>
-<script src="js/dashboard.js?v=823"></script>
+<script src="js/dashboard.js?v=824"></script>
 <script src="js/pinlock.js?v=5"></script>
 <script src="js/arbab.js?v=6"></script>
 <script src="js/cmdcenter.js?v=5"></script>

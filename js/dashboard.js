@@ -11570,9 +11570,11 @@ function savePaydayPlan(){
     if(v > 0) salary[inp.dataset.key] = Math.round(v * 100) / 100; else delete salary[inp.dataset.key];
   });
   try{ localStorage.setItem(PAYDAY_PLAN_LS, JSON.stringify({ items, salary })); }catch(_){}
+  _budLockAutoLimits();
   syncUIPrefsToProfile();
   document.getElementById('paydayPlanModal').classList.remove('open');
   renderFinPayday();
+  if(typeof currentView !== 'undefined' && currentView === 'budget') renderBudget();
 }
 
 const SAVINGS_LS = 'tanaydana-savings-targets';
@@ -14294,7 +14296,35 @@ function _budSettings(){
     .filter(p => p && _budIsoRe.test(p.start) && _budIsoRe.test(p.end) && p.end >= p.start)
     .map(p => ({ start: p.start, end: p.end, limit: Number(p.limit) > 0 ? Math.round(Number(p.limit) * 100) / 100 : null }))
     .sort((a, b) => b.start.localeCompare(a.start));
+  const auto = _budFoodLimit(), today = _finIsoDay(new Date());
+  if(auto) periods.forEach(p => { if(p.end >= today){ p.limit = auto; p.auto = true; } });
   return { periods };
+}
+function _budFoodLimit(){
+  const f = _paydayPlan().find(i => /food/i.test(i.name));
+  return f && f.amount > 0 ? Math.round(f.amount * 2 * 100) / 100 : null;
+}
+function _budLockAutoLimits(){
+  const auto = _budFoodLimit();
+  if(!auto) return;
+  let s = null;
+  try{ s = JSON.parse(localStorage.getItem(BUD_SETTINGS_LS) || 'null'); }catch(_){}
+  if(!s || !Array.isArray(s.periods)) return;
+  const today = _finIsoDay(new Date());
+  let changed = false;
+  s.periods.forEach(p => { if(p && p.end >= today && Number(p.limit) !== auto){ p.limit = auto; changed = true; } });
+  if(changed) try{ localStorage.setItem(BUD_SETTINGS_LS, JSON.stringify({ periods: s.periods })); }catch(_){}
+  return changed;
+}
+function _budAutoNoteSync(){
+  const note = document.getElementById('budPerAutoNote'), inp = document.getElementById('budPerLimit');
+  if(!note || !inp) return;
+  const auto = _budFoodLimit(), end = document.getElementById('budPerEnd').value;
+  const on = !!auto && (!end || end >= _finIsoDay(new Date()));
+  inp.disabled = on;
+  if(on) inp.value = auto;
+  note.style.display = on ? '' : 'none';
+  note.textContent = on ? `Food Budget on Payday × 2 (${finMoney(auto / 2, 'AED')} × 2). Change it in the Payday box on the Finance Dashboard.` : '';
 }
 function _budSaveSettings(s){
   try{ localStorage.setItem(BUD_SETTINGS_LS, JSON.stringify({ periods: s.periods })); }catch(_){}
@@ -14512,10 +14542,12 @@ function _budResetPeriodForm(){
   document.getElementById('budPerLimit').value = latest && latest.limit ? latest.limit : '';
   document.getElementById('budPerCancel').style.display = 'none';
   document.getElementById('budSetError').textContent = '';
+  _budAutoNoteSync();
 }
 function onBudPerStartChange(){
   const s = document.getElementById('budPerStart').value;
   if(s && !_budPerEditing) document.getElementById('budPerEnd').value = _budAddMonth(s);
+  _budAutoNoteSync();
 }
 function renderBudPeriodList(){
   const el = document.getElementById('budPeriodList');
@@ -14528,7 +14560,7 @@ function renderBudPeriodList(){
     const now = today >= p.start && today <= p.end;
     return `<div class="bud-per${now ? ' now' : ''}">
         <div class="bud-per-main"><b>${escapeHtml(_budRangeLabel(p.start, p.end))}</b>${now ? '<span class="bud-per-now">Now</span>' : ''}
-          <div class="bud-per-sub">Budget ${p.limit ? `${finMoney(p.limit, 'AED')} ${_budPhpSpan(_budPhpAt(p.limit, p.start))}` : '—'}${m.added > 0 ? ` + ${finMoney(m.added, 'AED')} added ${_budPhpLocked(m.tops)}` : ''} · spent ${m.spent == null ? '—' : `${finMoney(m.spent, 'AED')} ${_budPhpLocked(m.buys)}`}</div></div>
+          <div class="bud-per-sub">Budget ${p.limit ? `${finMoney(p.limit, 'AED')} ${_budPhpSpan(_budPhpAt(p.limit, p.start))}${p.auto ? ' (Food Budget × 2)' : ''}` : '—'}${m.added > 0 ? ` + ${finMoney(m.added, 'AED')} added ${_budPhpLocked(m.tops)}` : ''} · spent ${m.spent == null ? '—' : `${finMoney(m.spent, 'AED')} ${_budPhpLocked(m.buys)}`}</div></div>
         <span class="bud-per-acts"><button class="drawer-secondary-btn" onclick="editBudPeriod('${p.start}')">Edit</button><button class="drawer-secondary-btn" onclick="deleteBudPeriod('${p.start}')" aria-label="Delete period">✕</button></span>
       </div>`;
   }).join('');
@@ -14543,6 +14575,7 @@ function editBudPeriod(start){
   document.getElementById('budPerLimit').value = p.limit || '';
   document.getElementById('budPerCancel').style.display = '';
   document.getElementById('budSetError').textContent = '';
+  _budAutoNoteSync();
 }
 async function deleteBudPeriod(start){
   const s = _budSettings();
@@ -14559,7 +14592,8 @@ async function deleteBudPeriod(start){
 function saveBudPeriod(){
   const err = document.getElementById('budSetError');
   const start = document.getElementById('budPerStart').value, end = document.getElementById('budPerEnd').value;
-  const raw = document.getElementById('budPerLimit').value.trim();
+  const auto = _budFoodLimit() && end >= _finIsoDay(new Date()) ? _budFoodLimit() : null;
+  const raw = auto ? String(auto) : document.getElementById('budPerLimit').value.trim();
   const limit = raw === '' ? null : parseFloat(raw);
   if(!_budIsoRe.test(start) || !_budIsoRe.test(end)){ err.textContent = 'Pick a start and an end date.'; return; }
   if(end < start){ err.textContent = 'End must be on or after the start.'; return; }
@@ -14686,6 +14720,7 @@ function renderBudget(){
   const sumEl = document.getElementById('budSummary');
   if(!listEl || !sumEl) return;
   if(BUD_TXNS === null){ listEl.innerHTML = '<div class="empty-state">Loading…</div>'; sumEl.innerHTML = ''; return; }
+  if(_budLockAutoLimits()) syncUIPrefsToProfile();
   if(_budLoadError === 'missing'){
     sumEl.innerHTML = '';
     listEl.innerHTML = '<div class="empty-state">Budget isn\'t set up in the database yet. Run <code>supabase_budget_transactions.sql</code> in the Supabase SQL Editor, then reload.</div>';

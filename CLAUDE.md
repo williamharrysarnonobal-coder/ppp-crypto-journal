@@ -437,6 +437,13 @@ find/replace, try the LF form, then the CRLF form.
   period/month, Avg per day, tops (`_budAllTimeHtml`). Share images: the
   page background is taken from body, else <html>, else #12141C — a
   transparent PNG turned white in the phone's viewer and hid the footer.
+  **Budget = Food Budget × 2, automatic** (owner 2027-01-02, "laging x2"): every
+  period that has not ended (end ≥ today) uses the Payday plan's Food Budget item
+  (base amount, not the +half-over) × 2 (`_budFoodLimit`, applied in
+  `_budSettings`, marked "(Food Budget × 2)"; the modal's Budget box is locked with
+  a note). `_budLockAutoLimits` writes that number into the stored periods (on
+  Payday plan save and on renderBudget), so an ended period keeps its last budget.
+  No Food item = typed budget as before. Owner's Food Budget = 600 → 1,200.
   Add money lives only in the header (removed from the This period tile,
   owner). Its rows are permanent history (own dated rows, kept until
   deleted); category filter "Money added (history)" lists only them.

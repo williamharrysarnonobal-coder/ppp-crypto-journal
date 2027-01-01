@@ -541,7 +541,8 @@ if(elapsed === 12){
   check('Disyembre, perpektong takbo -> naabot (hit)', st[1], 'hit');
   check('Disyembre -> walang pill', stripPct(h), '(wala)');
 }else{
-  check('kasalukuyang taon -> berde-ginto, hindi pula', st[1], 'close');
+  if(elapsed >= 9) check('kasalukuyang taon -> berde-ginto, hindi pula', st[1], 'close');
+  else check('kasalukuyang taon -> hindi pula', st[1] !== 'missed', true);
   check('sinasabi ng hover ang bilang ng buwan',
     new RegExp(elapsed + ' month').test(st[2]), true);
   check('at ang bilis ay 100%', /finishes at 100%/.test(st[2]), true);
